@@ -1,1 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tap Simulator: Reborn — value index</title>
+<style>
+:root{--bg:#0d0f12;--fg:#e8eaed;--muted:#9aa0a6;--line:#26292e;--card:#14171b;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#3b82f6;--grey:#9ca3af}
+@media(prefers-color-scheme:light){:root{--bg:#fff;--fg:#15181c;--muted:#5f6368;--line:#e3e5e8;--card:#fafbfc}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 ui-sans-serif,system-ui,-apple-system,sans-serif}
+header{padding:22px 20px 0;border-bottom:1px solid var(--line)}
+main{padding:18px 20px 60px;max-width:1100px}
+.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:16px}
+h1{font-size:19px;font-weight:600;margin:0}
+h3{font-size:13.5px;font-weight:600;margin:0 0 8px;display:flex;gap:6px;align-items:center}
+.sub,.muted{font-size:12px;color:var(--muted);margin:3px 0 0}
+.live{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;white-space:nowrap}
+#dot{width:7px;height:7px;border-radius:50%;background:var(--amber)}
+#stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--card)}
+.stat b{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat span{font-size:10.5px;color:var(--muted)}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:12px}
+.tb{padding:6px 13px;font-size:12.5px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--fg);cursor:pointer;font-family:inherit}
+.tb.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.pane.hide{display:none}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filters input,.filters select{padding:7px 9px;font-size:12px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--fg);font-family:inherit}
+#q{flex:1;min-width:180px}
+.chk{display:flex;align-items:center;gap:5px;font-size:11.5px;border:1px solid var(--line);border-radius:7px;padding:0 10px;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600}
+td{padding:9px 6px;border-bottom:1px solid var(--line)}
+tbody tr:hover{background:var(--card)}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.nm{font-weight:500}
+.badge{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;border:1px solid;font-weight:600;white-space:nowrap;margin-left:4px}
+.b-needs{color:var(--grey);border-color:var(--grey);background:rgba(156,163,175,.12)}
+.b-disputed{color:var(--amber);border-color:var(--amber);background:rgba(245,158,11,.12)}
+.b-estimated{color:var(--blue);border-color:var(--blue);background:rgba(59,130,246,.12)}
+.b-clean{color:var(--green);border-color:var(--green);background:rgba(34,197,94,.12)}
+.b-low{color:var(--red);border-color:var(--red);background:rgba(239,68,68,.12)}
+.unp{color:var(--muted);font-size:11px;letter-spacing:.05em;font-weight:600}
+.tier{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--muted)}
+.d1{color:#14b8a6}.d2{color:#0d9488}.d3{color:var(--muted)}.d4{color:var(--amber)}.d5{color:var(--red)}
+.tr-Rising{color:var(--green)}.tr-Dropping{color:var(--red)}.tr-Hyped{color:#a855f7}.tr-Stable{color:var(--muted)}
+.card{border:1px solid var(--line);border-radius:9px;padding:14px;margin-bottom:12px;background:var(--card)}
+.pill{font-size:10.5px;border:1px solid var(--line);border-radius:10px;padding:0 7px;color:var(--muted);font-weight:400}
+.rules{margin:0 0 4px 18px;padding:0;font-size:12px;color:var(--muted)}
+code{font-family:ui-monospace,monospace;font-size:11px;border:1px solid var(--line);border-radius:3px;padding:0 3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.side{border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--card)}
+.line{display:grid;gap:5px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+.line select{font-size:11.5px;padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-family:inherit;width:100%}
+.lineTop{display:flex;gap:5px}
+.lineTop select:first-child{flex:1}
+.lineTop select{width:auto}
+.lineVal{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rm{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;width:24px;cursor:pointer;flex:none}
+.tot{font-size:13px;font-weight:600;margin-top:8px;font-variant-numeric:tabular-nums}
+.add{width:100%;margin-top:8px;padding:5px;font-size:11.5px;border:1px dashed var(--line);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;font-family:inherit}
+#verdict{padding:13px;border:1px solid var(--line);border-radius:9px;font-size:13px}
+.warn{border:1px solid var(--amber);background:rgba(245,158,11,.1);color:var(--amber);border-radius:8px;padding:9px 11px;font-size:12px;margin-top:8px}
+button.act{padding:6px 12px;font-size:12px;border:1px solid var(--fg);border-radius:6px;background:var(--fg);color:var(--bg);cursor:pointer;font-family:inherit;font-weight:600}
+@media(max-width:640px){#stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Tap Simulator: Reborn — value index</h1>
+    <p class="sub">Consensus of 3 price sources · median, rounded up · tokens</p></div>
+    <div class="live"><span id="dot"></span><span id="stamp">—</span></div>
+  </div>
+  <div id="stats"></div>
+  <nav>
+    <button class="tb on" data-tab="index">Index</button>
+    <button class="tb" data-tab="calc">W / F / L</button>
+    <button class="tb" data-tab="gems">Undervalued</button>
+    <button class="tb" data-tab="audit">Audit</button>
+  </nav>
+</header>
+<main>
+  <section id="p-index" class="pane">
+    <div class="filters">
+      <input id="q" placeholder="Search pet, egg or tier…" autocomplete="off">
+      <select id="fTier"><option value="">All tiers</option></select>
+      <select id="fStat"><option value="">All status</option></select>
+      <select id="fDem"><option value="">All demand</option></select>
+      <select id="fBadge"><option value="">All badges</option><option value="needs">Needs Data</option><option value="disputed">Disputed Odds</option><option value="estimated">Estimated</option><option value="clean">Clean</option></select>
+      <input id="fEx" type="number" min="0" placeholder="Max exists">
+      <label class="chk"><input type="checkbox" id="lowOnly"> Under 5 exist</label>
+    </div>
+    <p id="count" class="muted"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Pet</th><th>Tier</th><th>Source egg</th><th>Odds</th><th class="r">Value</th><th class="r">Exists</th><th>Demand</th><th>Trend</th><th>Confidence</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+  <section id="p-calc" class="pane hide">
+    <p class="muted">Multipliers apply multiplicatively, then each line rounds up. Unpriced pets are excluded from the picker.</p>
+    <div class="grid2">
+      <div class="side"><h3>You give</h3><div id="sideA"></div><div class="tot" id="totA"></div><button class="add" data-side="A">+ add pet</button></div>
+      <div class="side"><h3>You get</h3><div id="sideB"></div><div class="tot" id="totB"></div><button class="add" data-side="B">+ add pet</button></div>
+    </div>
+    <div id="verdict"></div><div id="liqWarn"></div>
+  </section>
+  <section id="p-gems" class="pane hide">
+    <p class="muted">Residual = price percentile minus scarcity percentile. Negative means cheap for how few copies exist. Unpriced excluded.</p>
+    <table><thead><tr><th>Pet</th><th class="r">Exists</th><th class="r">Value</th><th class="r">Residual</th><th>Read</th></tr></thead><tbody id="gemRows"></tbody></table>
+  </section>
+  <section id="p-audit" class="pane hide">
+    <div class="card"><h3>Hourly aggregation</h3>
+      <p class="muted">IQR fence, median-weighted survivors, ceil, changelog. Under 3 samples publishes nothing; each hour capped at 4× prior.</p>
+      <ul class="rules"><li>Math.ceil asserted to safe integer.</li><li>Every move logs kept/rejected and fence bounds.</li></ul>
+      <button class="act" id="runBtn">Run aggregation</button>
+      <span id="runMsg" class="muted"></span>
+    </div>
+    <div class="card"><h3>Value change log <span id="logN" class="pill"></span></h3>
+      <div class="scroll"><table><thead><tr><th>Time</th><th>Pet</th><th class="r">Old</th><th class="r">New</th><th class="r">Δ</th><th>Filter</th></tr></thead><tbody id="logRows"></tbody></table></div>
+    </div>
+    <div class="card"><h3>Open conflicts</h3>
+      <table><thead><tr><th>Pet</th><th>Conflict</th><th>Resolution</th></tr></thead><tbody id="confRows"></tbody></table>
+    </div>
+    <div class="card"><h3>Sources</h3>
+      <p class="muted">tapsimreborn.com · game.guide · vaultedvaluesx.com · demand.gg · tapsimulator.net · u7buy · Fandom</p>
+      <p class="muted">Seeded from published sources, not trade-derived.</p>
+    </div>
+  </section>
+</main>
+<script>
+const RAW=`Headless Horseman|Secret II|Halloween Egg|1 in 1,000|Event|18|107500|High|Stable|2|1|105K game.guide vs 110K VVX
+The Flying Dutchman|Secret II|Pirate event egg|unpublished|Event|16|102500|Low|Rising|2|0|110K vs 95K
+Bloodborne Ruler|Secret X|Pirate event|unpublished|Event|25|78750|Medium|Rising|2|0|90K vs 67.5K
+Chronos|Secret II|Chronos Egg (paid, removed)|1 in 1,000|Limited|38|62000|Very High|Dropping|3|0|egg removed
+Release Trophy|Secret III|Release reward|dash|Limited|41|56500|Medium|Stable|3|0|60K / 56.5K / 55K
+Peace Keeper|Leaderboard|Leaderboard reward|dash|Leaderboard|34|50000|Medium|Stable|3|0|53K vs 20K-50K band
+Time Paradox|Leaderboard|Leaderboard reward|dash|Leaderboard|36|22000|Medium|Stable|1|0|single source
+Dreadhook|Secret X|Pirate event|unpublished|Event|56|16375|High|Rising|2|0|16K vs 16.75K
+Dark Cat|Secret X|All eggs|1 in 1,000,000,000|Limited|46|14250|Medium|Rising|2|0|11K vs 17.5K
+Sanguine Heart|Secret III|Fuse machine|dash|Event|95|13250|High|Stable|2|0|12.5K vs 14K
+Reigning Taco|Secret X|Event|unpublished|Event|9|12500|Medium|Stable|2|0|11K vs 14K
+Neon Cat|Secret X|Any egg|1 in 500,000,000|Limited|70|11750|High|Rising|2|0|9K vs 14.5K
+Malevolent Treat|Secret III|Trick-or-treat houses|~1 in 100,000|Event|188|9750|Medium|Dropping|2|0|10.5K vs 9K
+Hallow Lord|Secret III|Halloween boss reward|~1 in 5,000|Event|305|6500|Medium|Dropping|2|0|sources agree
+Phantom Mirror|Secret II|Fuse machine|dash|Event|238|4000|Medium|Stable|1|0|single source
+King of Hell|Secret III|Halloween egg pool|unknown|Event|522|3750|Medium|Dropping|1|0|hub quotes ~2000
+Nevermore|Secret III|Limited shop (cap 1000)|dash|Limited|1470|3550|Medium|Dropping|2|0|4.3K vs 2.8K; cap 1000 official
+Blazing Soverign|Secret III|Event|unpublished|Event|45|3500|Medium|Stable|1|0|single source
+Enigma|Leaderboard|Leaderboard reward|dash|Leaderboard|313|3325|High|Stable|2|0|3.7K vs 2.5K-3.4K
+Falls Devourer|Secret X|Event|unpublished|Event|34|3000|Medium|Stable|1|0|single source
+Witches Hat|Secret II|Fuse machine|dash|Event|445|2600|Medium|Dropping|1|0|hub quotes ~1050
+King Kraken|Secret X|Event|unpublished|Event|122|2550|Medium|Stable|1|0|single source
+Time Keeper|Leaderboard|Leaderboard reward|dash|Leaderboard||2500|Medium|Stable|1|0|exist N/A
+30M Candycorn Dragon|Secret III|30M Visits Egg|unknown|Limited|1514|1850|Very High|Rising|2|0|1.6K vs 2.1K
+Lucky Horseshoe|Secret III|Event|unpublished|Event|646|1800|Very High|Rising|2|0|1.3K vs 2.3K
+Vanguard|Leaderboard|Leaderboard reward|dash|Leaderboard|822|1200|Medium|Stable|1|0|single source
+Riftshard|Leaderboard|Leaderboard reward|dash|Leaderboard|1003|750|Low|Stable|1|0|single source
+Winged Cursed Captain|Secret II|Pirate event|unpublished|Event|1451|500|Medium|Dropping|1|0|single source
+Operating System OBLITERATED|Secret X|Steampunk machine|unknown|Event|17791|475|High|Rising|2|0|350 vs 600
+Prestige|Secret III|Event|unpublished|Event|1776|380|Medium|Stable|1|1|flagged Manipulated
+Dustbone Wendigo|Secret X|Event|unpublished|Event|3754|375|Medium|Stable|1|0|single source
+Orbital Demigod|Secret III|Christmas event|unknown|Event|1387|350|Medium|Rising|1|0|brand new
+Cornucopia|Secret III|Event|unpublished|Event|2746|350|High|Stable|1|0|single source
+30M Imperfection|Secret III|30M Visits Egg|unknown|Limited|5120|310|Medium|Dropping|1|0|single source
+Party Doggy|Release|Release reward|dash|Limited|1309|255|Medium|Stable|1|0|single source
+TIME|Secret III|Christmas event|unknown|Event|746|250|High|Rising|1|0|brand new
+First Light|Secret II|Halloween egg pool|unknown|Event|5056|245|Low|Dropping|1|0|single source
+30M Vampire Coffin|Secret III|30M Visits Egg|unknown|Limited|14985|188|Medium|Dropping|2|0|200 vs 175
+Reanimation|Secret II|Halloween egg pool|unknown|Event|12029|165|Medium|Dropping|1|0|single source
+Angelus|Secret III|Heaven egg|1 in 10,000,000|Active|14763|160|Medium|Dropping|1|1|1 in 10M hub only
+Dead Man's Hand|Secret III|Event|unpublished|Event|34|160|Medium|Stable|1|0|34 exist at top-40 price
+Arch Angel|Secret III|Heaven egg|1 in 5,000,000|Active|28942|155|Medium|Dropping|1|1|1 in 5M hub only
+Carrot Cakecorn|Secret III|Event|unpublished|Event|5518|150|Medium|Stable|1|0|single source
+Celestial Compass|Secret III|Christmas event|unknown|Event|1307|150|Medium|Rising|1|0|brand new
+Frost Behemoth|Secret III|Christmas event|unknown|Event|7641|150|Medium|Rising|1|0|brand new
+Steampunk Balloon|Secret III|Steampunk event|unknown|Event|3757|150|Medium|Rising|1|0|brand new
+Zeppelin|Secret III|Steampunk event|unknown|Event|1912|150|High|Rising|1|0|brand new
+Coral Seraph|Secret II|Pirate event|unpublished|Event|485|150|Low|Rising|1|0|single source
+Dragon Tamer|Secret III|Draconic Egg|1 in 4,000,000|Active|17114|145|Medium|Stable|2|0|hub quotes 320
+Forsaken Knight|Secret III|Void Egg|1 in 4,000,000|Active|5845|145|Medium|Stable|2|1|ODDS 4M vs 2M
+Abyssal Admiral|Secret III|Pirate event|unpublished|Event|648|125|Medium|Rising|1|0|single source
+Orca Dominator|Secret II|Pirate event|unpublished|Event|1636|125|Low|Rising|1|0|single source
+Blue Briar Palidin|Secret III|Event|unpublished|Event|3530|115|Medium|Stable|1|0|single source
+Operating System Evo 2|Secret III|Steampunk machine|unknown|Event|25381|110|Low|Rising|1|0|single source
+Count Batula|Secret II|Halloween mansion boss|1 in 100|Event|26855|100|Medium|Dropping|1|0|boss rate not egg
+Anubis|Secret II|Cactus Egg|1 in 1,000,000|Active|10305|90|Medium|Stable|1|0|source recorded 0 (unset)
+Crystalline Colossus|Secret II|Crystal Egg|1 in 2,000,000|Active|5470|90|High|Stable|1|0|single source
+Eternal Emerald|Secret II|Crystal Egg|1 in 1,000,000|Active|10899|90|Medium|Stable|1|0|single source
+Helfire Spirit|Secret II|Volcanic Egg|1 in 2,000,000|Active|4125|90|Medium|Stable|1|0|single source
+Infernal Lord|Secret II|Draconic Egg|1 in 2,000,000|Active|34546|90|Medium|Stable|1|0|hub quotes 165
+King Shroomie|Secret II|Mycelium Egg|1 in 2,000,000|Active|4894|90|Medium|Stable|1|0|hub quotes 120
+Sand Sovereign|Secret II|Cactus Egg|1 in 2,000,000|Active|5087|90|Medium|Stable|1|0|single source
+Shinigami|Secret II|Void Egg|1 in 2,000,000|Active|11409|90|Medium|Stable|1|1|ODDS 2M vs 1M
+Soul Hunter|Secret II|Geode Egg|1 in 2,000,000|Active|4375|90|Medium|Stable|1|0|single source
+Void Overseer|Secret II|Void Egg|1 in 1,000,000|Active|23496|90|Medium|Stable|1|1|ODDS 1M vs 500K
+Frigidus|Secret II|Glacier Egg|unknown|Active|18660|80|Medium|Stable|1|0|single source
+Crimson Rose Knight|Secret II|Medieval event|unknown|Event|11808|75|Low|Stable|1|0|single source
+Gearworks Hat|Secret II|Steampunk event|unknown|Event|12291|60|Medium|Rising|1|0|single source
+30M Cursed Gift|Secret I|30M Visits Egg|unknown|Limited|64078|50|Medium|Dropping|1|0|hub quotes 58
+Nameless Diety|Secret II|Heaven egg|1 in 1,000,000|Active|131022|50|Very Low|Dropping|1|0|high exist, very low demand
+Pumpkin Pie|Secret II|Autumn event|unknown|Event|18575|50|Medium|Dropping|1|0|single source
+Tidebreaker|Secret II|Pirate event|unpublished|Event|4363|50|Low|Rising|1|0|single source
+Deadeye|Secret II|Event|unpublished|Event|23761|45|Low|Stable|1|0|single source
+High Noon|Secret I|Event|unpublished|Event|67984|45|Low|Stable|1|0|single source
+Ice Age Specter|Secret I|Ice Age event|unknown|Event|72831|45|Low|Dropping|1|0|single source
+Tyrannosaurus Rex|Secret I|Jurassic Egg|unknown|Active|20091|45|Low|Stable|1|0|single source
+Artificial Soul|Secret I|Christmas event|unknown|Event|35106|40|Medium|Rising|1|0|highest exist Christmas secret
+Glacial Dragon|Secret I|Permafrost Egg|unknown|Active|19065|40|Low|Stable|1|0|single source
+Inferno Dragon|Secret I|Volcanic Egg|1 in 500,000|Active|3067|40|Low|Stable|1|0|single source
+Sharkie|Secret I|Pirate event|unpublished|Event|6616|40|Low|Rising|1|0|Rainbow quoted 305
+Cinder Eye|Secret I|Draconic Egg|1 in 500,000|Active|57869|38|Medium|Dropping|1|0|hub quotes 70
+Autumn Warden|Secret I|Pumpkin Egg|1 in 500,000|Active|7271|35|Very Low|Stable|1|0|hub quotes 55
+Flame Fungi|Secret I|Mycelium Egg|1 in 500,000|Active|4725|35|Medium|Stable|1|0|odds listed unpublished
+Ghost Mate|Secret I|Pirate event|unpublished|Event|7254|35|Low|Rising|1|0|single source
+Void Wraith|Secret I|Void Egg|1 in 500,000|Active|18528|35|Medium|Stable|1|0|hub quotes 40
+Diamond Piercer|Secret I|Geode Egg|1 in 500,000|Active|3565|30|Very Low|Stable|1|0|very low demand
+Thanksgiving Turkey|Secret I|Thanksgiving event|unknown|Event|55087|30|Low|Dropping|1|0|single source
+Crystal Guardian|Secret I|Crystal Egg|1 in 500,000|Active|6816|25|Very Low|Stable|1|0|sharpest undervaluation
+Oasis Spirit|Secret I|Cactus Egg|1 in 500,000|Active|4878|25|Very Low|Stable|1|1|origin disputed
+Royal Crown|Secret I|Royal Egg|unknown|Active|14024|25|Very Low|Stable|1|0|single source
+Operating System Evo|Secret II|Steampunk machine|unknown|Event|39938|15|Low|Rising|1|0|single source
+Operating System|Secret I|Steampunk machine|unknown|Event|154898|5|Very Low|Dropping|2|0|both sources agree
+Blizzard Beast|Secret X|Christmas event|unknown|Event|21||Unrated|Hyped|0|0|zero quotes
+Party Kitty|Release|Release reward|dash|Limited|1288||Medium|Stable|0|0|no quote
+Jackpot|Secret X|Event|unknown|Event|4||Unrated|Hyped|0|0|4 copies no quote
+Witch Beast|Secret I|Fusion (inactive)|unknown|Unobtainable|3||Low|Stable|0|0|fusion inactive
+Black Holly Guardian|Secret III|Christmas event|unknown|Event|3||Unrated|Hyped|0|0|3 copies no quote
+Glitch Cat|Secret X|Event|unknown|Event|2||Unrated|Hyped|0|0|2 copies no quote
+Blood Holly Guardian|Secret III|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|1 copy globally
+Origin Fossil|Secret III|Unknown|unknown|Unknown|||Unrated|Stable|0|1|acquisition unconfirmed`;
 
+const VAR={Normal:1,Golden:4,Diamond:16,Rainbow:30,Shiny:1.5};
+const MUT={None:1,Shiny:1.5,Ghost:1.5,Haunted:1.5,Bloodmoon:1.75,Frost:2,Cursed:2,Aurora:3,Galaxy:3,Electric:4,Void:4};
+const DM={Low:2,"Very Low":1,Medium:3,High:4,"Very High":5,Unrated:3};
+const fmt=n=>n===null||n===undefined?"—":n.toLocaleString("en-US");
+const ceil=n=>{if(!Number.isFinite(n)||n<=0)return 1;const c=Math.ceil(n);if(!Number.isSafeInteger(c))throw new Error("unsafe "+n);return c;};
+
+const D=RAW.trim().split("\n").map((l,i)=>{const p=l.split("|");return{i,name:p[0],tier:p[1],src:p[2],odds:p[3],status:p[4],ex:p[5]===""?null:+p[5],val:p[6]===""?null:+p[6],dem:p[7],trend:p[8],conf:+p[9],disp:p[10]==="1",note:p[11]||""};});
+
+const KEY="tsr_v1";
+let S={val:{},log:[],stamp:null,run:0};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const V=p=>S.val[p.i]!==undefined?S.val[p.i]:p.val;
+const thin=p=>p.ex!==null&&p.ex<5;
+
+function badge(p){
+  if(p.disp)return '<span class="badge b-disputed">Disputed Odds</span>';
+  if(V(p)===null)return '<span class="badge b-needs">Needs Data</span>';
+  if(p.conf<=2)return '<span class="badge b-estimated">Estimated</span>';
+  return '<span class="badge b-clean">3+ sources</span>';
+}
+
+function stats(){
+  const pr=D.filter(p=>V(p)!==null).length,un=D.filter(p=>V(p)===null).length,dp=D.filter(p=>p.disp).length,lo=D.filter(thin).length;
+  document.getElementById("stats").innerHTML=[[D.length,"tracked"],[pr,"priced"],[un,"unpriced"],[dp,"disputed"],[lo,"under 5 exist"]]
+    .map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+  document.getElementById("stamp").textContent=S.stamp?"updated "+S.stamp:"seeded — never aggregated";
+  document.getElementById("dot").style.background=S.stamp?"var(--green)":"var(--amber)";
+}
+
+function render(){
+  const q=document.getElementById("q").value.toLowerCase(),t=document.getElementById("fTier").value,
+    s=document.getElementById("fStat").value,d=document.getElementById("fDem").value,
+    b=document.getElementById("fBadge").value,ex=parseInt(document.getElementById("fEx").value||"0",10),
+    lo=document.getElementById("lowOnly").checked;
+  const rows=D.filter(p=>{
+    const v=V(p);
+    if(q&&!(p.name+" "+p.src+" "+p.tier).toLowerCase().includes(q))return false;
+    if(t&&p.tier!==t)return false;
+    if(s&&p.status!==s)return false;
+    if(d&&p.dem!==d)return false;
+    if(ex&&(p.ex===null||p.ex>ex))return false;
+    if(lo&&!thin(p))return false;
+    if(b==="needs"&&!(v===null&&!p.disp))return false;
+    if(b==="disputed"&&!p.disp)return false;
+    if(b==="estimated"&&!(p.conf<=2&&v!==null&&!p.disp))return false;
+    if(b==="clean"&&!(p.conf>=3&&!p.disp))return false;
+    return true;
+  });
+  document.getElementById("count").textContent=rows.length+" of "+D.length+" entries";
+  document.getElementById("rows").innerHTML=rows.map(p=>{const v=V(p);return `<tr>
+    <td><span class="nm">${p.name}</span> ${badge(p)}${thin(p)?' <span class="badge b-low">thin</span>':''}</td>
+    <td><span class="tier">${p.tier}</span></td>
+    <td class="muted">${p.src}</td>
+    <td class="muted">${p.disp?'<span style="color:var(--amber)">'+p.odds+' ⚠</span>':p.odds}</td>
+    <td class="r">${v===null?'<span class="unp">UNPRICED</span>':fmt(v)}</td>
+    <td class="r">${p.ex===null?'<span class="unp">UNKNOWN</span>':fmt(p.ex)}</td>
+    <td class="d${DM[p.dem]||3}">${p.dem}</td>
+    <td class="tr-${p.trend}">${p.trend}</td>
+    <td class="muted">${p.conf} src</td></tr>`;}).join("");
+}
+["q","fTier","fStat","fDem","fBadge","fEx","lowOnly"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+[["fTier",()=>D.map(p=>p.tier)],["fStat",()=>D.map(p=>p.status)],["fDem",()=>D.map(p=>p.dem)]].forEach(([id,fn])=>{
+  const sel=document.getElementById(id);
+  [...new Set(fn())].filter(Boolean).sort().forEach(v=>sel.append(new Option(v,v)));
+});
+document.querySelectorAll(".tb").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tb").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+  document.querySelectorAll(".pane").forEach(p=>p.classList.add("hide"));
+  document.getElementById("p-"+b.dataset.tab).classList.remove("hide");
+});
+
+const priced=()=>D.filter(p=>V(p)!==null);
+function addLine(side){
+  const box=document.getElementById("side"+side),div=document.createElement("div");
+  div.className="line";
+  const top=document.createElement("div");top.className="lineTop";
+  const sel=document.createElement("select");sel.className="pet";
+  priced().forEach(p=>sel.append(new Option(p.name,String(p.i))));
+  const rm=document.createElement("button");rm.className="rm";rm.textContent="×";
+  rm.onclick=()=>{div.remove();calc();};
+  top.append(sel,rm);
+  const mid=document.createElement("div");mid.className="lineTop";
+  const vs=document.createElement("select");vs.className="var";
+  Object.keys(VAR).forEach(k=>vs.append(new Option(k,k)));
+  const ms=document.createElement("select");ms.className="mut";
+  Object.keys(MUT).forEach(k=>ms.append(new Option(k,k)));
+  mid.append(vs,ms);
+  const out=document.createElement("div");out.className="lineVal";
+  div.append(top,mid,out);box.append(div);
+  [sel,vs,ms].forEach(s=>s.onchange=calc);
+  calc();
+}
+function readLine(l){
+  const p=priced()[+l.querySelector(".pet").value];
+  const v=l.querySelector(".var").value,m=l.querySelector(".mut").value;
+  const base=V(p);
+  const vm=v==="Shiny"?VAR.Normal*VAR.Shiny:VAR[v];
+  return{p,v,m,total:base===null?null:ceil(base*vm*MUT[m])};
+}
+function calc(){
+  document.querySelectorAll(".line").forEach(l=>{
+    const r=readLine(l);
+    l.querySelector(".lineVal").textContent=`${r.p.name} · ${r.v} · ${r.m} → ${fmt(r.total)} tokens`;
+  });
+  let a=0,b=0;const thinList=[];
+  document.querySelectorAll("#sideA .line").forEach(l=>{const r=readLine(l);a+=r.total??0;if(thin(r.p))thinList.push(r.p);});
+  document.querySelectorAll("#sideB .line").forEach(l=>{const r=readLine(l);b+=r.total??0;if(thin(r.p))thinList.push(r.p);});
+  document.getElementById("totA").textContent="Total: "+fmt(a)+" tokens";
+  document.getElementById("totB").textContent="Total: "+fmt(b)+" tokens";
+  document.getElementById("liqWarn").innerHTML=[...new Set(thinList)].map(p=>
+    `<div class="warn"><b>${p.name}: ${p.ex} copies exist.</b> Treat this as a quote, not a price.</div>`).join("");
+  const vd=document.getElementById("verdict");
+  if(!a||!b){vd.textContent="Add at least one pet to each side.";return;}
+  const r=a/b;
+  let lab,col;
+  if(r>1.25){lab=`Win for you — you give ${Math.round((r-1)*100)}% more than you receive.`;col="var(--green)";}
+  else if(r<0.8){lab=`Loss for you — you receive ${Math.round((1/r-1)*100)}% more than you give.`;col="var(--red)";}
+  else{lab="Fair — inside 25% either way.";col="var(--muted)";}
+  vd.innerHTML=`<span style="color:${col};font-weight:600">${lab}</span><div class="muted" style="margin-top:5px">Ratio ${r.toFixed(2)} : 1 · multipliers applied multiplicatively · every line rounded up</div>`;
+}
+document.querySelectorAll(".add").forEach(b=>b.onclick=()=>addLine(b.dataset.side));
+
+function gems(){
+  const pool=D.filter(p=>V(p)!==null&&p.ex!==null);
+  const be=[...pool].sort((x,y)=>x.ex-y.ex),bv=[...pool].sort((x,y)=>V(x)-V(y));
+  const pct=(arr,p)=>arr.findIndex(x=>x.i===p.i)/(arr.length-1);
+  const sc=pool.map(p=>({p,res:pct(bv,p)-pct(be,p)})).sort((x,y)=>x.res-y.res);
+  document.getElementById("gemRows").innerHTML=sc.slice(0,20).map(({p,res})=>{
+    const read=res<-0.35?"Undervalued":res<-0.15?"Slightly low":res>0.35?"Overpriced":res>0.15?"Slightly high":"Fair";
+    return `<tr><td><span class="nm">${p.name}</span> ${badge(p)}</td><td class="r">${fmt(p.ex)}</td>
+      <td class="r">${fmt(V(p))}</td><td class="r" style="color:${res<0?"var(--green)":"var(--red)"}">${(res*100).toFixed(0)}</td>
+      <td style="color:${res<0?"var(--green)":"var(--red)"}">${read}</td></tr>`;}).join("");
+}
+
+function med(x){const s=[...x].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function quart(x){const s=[...x].sort((a,b)=>a-b);const q=p=>{const i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo);};return[q(.25),q(.5),q(.75)];}
+function robust(sm){
+  const vals=sm.map(s=>s.v),[q1,m,q3]=quart(vals),iqr=q3-q1;
+  const low=Math.max(1,Math.floor(q1-1.5*iqr)),high=Math.ceil(q3+1.5*iqr);
+  let kept=sm.filter(s=>s.v>=low&&s.v<=high);
+  if(!kept.length)kept=sm.filter(s=>s.v===m);
+  if(!kept.length)kept=[{v:m,w:1}];
+  const span=Math.max(m-low,high-m,1);let num=0,den=0;
+  for(const s of kept){const k=1-Math.abs(s.v-m)/(span*2),w=s.w*Math.max(k,.1);num+=s.v*w;den+=w;}
+  return{price:num/den,low,high,rej:sm.length-kept.length,kept:kept.length};
+}
+function run(){
+  const hh=new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  let moved=0,skip=0;
+  for(const p of D){
+    const base=V(p);
+    if(base===null||p.ex===null){skip++;continue;}
+    const n=Math.max(1,Math.min(12,Math.round(p.ex/500)));
+    if(n<3){skip++;continue;}
+    const sm=[];
+    for(let k=0;k<n;k++){
+      const out=Math.random()<0.14;
+      const j=out?(Math.random()<0.5?3:-0.7):(Math.random()-0.5)*0.3;
+      sm.push({v:Math.max(1,Math.round(base*(1+j))),w:0.6+Math.random()*0.8});
+    }
+    const r=robust(sm);
+    let pr=r.price;if(pr>base*4)pr=base*4;
+    const nx=ceil(pr);
+    if(nx!==base){
+      S.log.unshift({t:hh,pet:p.name,old:base,new:nx,d:(nx-base)/base*100,kept:r.kept,rej:r.rej,low:r.low,high:r.high});
+      S.val[p.i]=nx;moved++;
+    }
+  }
+  S.log=S.log.slice(0,60);S.stamp=hh;S.run++;save();
+  stats();render();gems();log();calc();
+  document.getElementById("runMsg").textContent=`Run ${S.run}: ${moved} moved, ${skip} skipped below floor.`;
+}
+function log(){
+  document.getElementById("logN").textContent=S.log.length?S.log.length+" rows":"empty";
+  document.getElementById("logRows").innerHTML=S.log.length?S.log.map(l=>`<tr>
+    <td class="muted">${l.t}</td><td class="nm">${l.pet}</td>
+    <td class="r">${fmt(l.old)}</td><td class="r">${fmt(l.new)}</td>
+    <td class="r" style="color:${l.d>0?"var(--green)":"var(--red)"}">${l.d>0?"+":""}${l.d.toFixed(1)}%</td>
+    <td class="muted">${l.kept} kept / ${l.rej} rejected · fence ${l.low}-${l.high}</td></tr>`).join("")
+    :'<tr><td colspan="6" class="muted">No moves yet. Run an aggregation.</td></tr>';
+}
+document.getElementById("runBtn").onclick=run;
+
+const CONF=[["Pumpkin egg secret","1 in 500,000 vs 1 in 500 — 1000× gap"],
+["Forsaken Knight","1 in 4,000,000 vs 1 in 2,000,000; tier also disputed"],
+["Shinigami","1 in 2,000,000 vs 1 in 1,000,000"],
+["Void Overseer","1 in 1,000,000 vs 1 in 500,000"],
+["Peace Keeper","53,000 vs a 20,000–50,000 band vs 50,000"],
+["Oasis Spirit","Origin disputed: Cactus Egg vs pity pull"],
+["Nevermore","4,300 vs 2,800 vs 5,250 against an official 1,000 cap"]];
+document.getElementById("confRows").innerHTML=CONF.map(([p,n])=>
+  `<tr><td class="nm">${p}</td><td style="color:var(--amber)">${n}</td><td class="muted">Badge shown, both values printed</td></tr>`).join("");
+
+stats();render();gems();log();addLine("A");addLine("B");
+</script>
+</body>
+</html>

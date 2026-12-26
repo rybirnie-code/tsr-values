@@ -158,12 +158,15 @@ body.still *{animation:none!important}
 /* ===== Update & Time (added) ===== */
 .tzGrid{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tzGrid label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
-.tzGrid select{font:inherit;font-size:12px;font-weight:600;padding:6px 9px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--fg)}
-body.dark .tzGrid select{background:#10142f}
+.tzGrid select,.tzGrid input{font:inherit;font-size:12px;font-weight:600;padding:6px 9px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--fg)}
+.tzGrid input{font-weight:500;min-width:150px}
+.tzGrid select{max-width:100%}
+body.dark .tzGrid select,body.dark .tzGrid input{background:#10142f}
 .clockBox{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:10px 0 2px}
 #clockNow{font-size:27px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 body.dark #clockNow{color:#ffe14a}
 #clockDate{font-size:12.5px;font-weight:600;color:var(--muted)}
+#tzCount{font-size:11.5px;color:var(--muted);margin-top:6px}
 .timers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 @media(max-width:560px){.timers{grid-template-columns:1fr}}
 .tmr{border:3px solid var(--ink);border-radius:14px;padding:10px 12px;background:#fff;box-shadow:0 4px 0 var(--ink)}
@@ -192,6 +195,7 @@ body.dark .tmr b{color:#fff}
     <button class="tb" data-tab="lb">Leaderboard</button>
     <button class="tb" data-tab="gems">Undervalued</button>
     <button class="tb" data-tab="audit">Audit</button>
+    <button class="tb" data-tab="updates">🕒 Update &amp; Time</button>
     <button class="tb" data-tab="settings">⚙ Settings</button>
   </nav>
 </header>
@@ -258,19 +262,29 @@ body.dark .tmr b{color:#fff}
       <p class="muted">Seeded from published sources, not trade-derived.</p>
     </div>
   </section>
-  <section id="p-settings" class="pane hide">
-    <div class="card"><h3>Look</h3><div class="filters" id="setLook"></div></div>
-    <div class="card"><h3>Tier colors</h3><p class="muted">Tap a swatch, or use the color boxes for any color.</p><div id="setTiers"></div></div>
-    <div class="card"><h3>Update &amp; Time</h3>
-      <p class="muted">The clock and both timers follow the time zone picked here and refresh every second. The bait shop restocks on the hour; the weekly leaderboard closes Wednesdays at 2:00 PM Pacific.</p>
-      <div class="tzGrid"><label>Time zone <select id="tzSel" aria-label="Time zone"></select></label></div>
+  <section id="p-updates" class="pane hide">
+    <div class="card"><h3>Time zone</h3>
+      <p class="muted">The clock and both timers follow the zone picked here and refresh every second. Search filters the list.</p>
+      <div class="tzGrid">
+        <input id="tzSearch" type="search" placeholder="Search zone, city or region…" autocomplete="off" aria-label="Search time zone">
+        <select id="tzSel" aria-label="Time zone"></select>
+        <button class="act" id="tzMine" type="button">Use my time zone</button>
+      </div>
+      <p id="tzCount"></p>
       <div class="clockBox"><span id="clockNow">—</span><span id="clockDate"></span></div>
+    </div>
+    <div class="card"><h3>Timers</h3>
+      <p class="muted">Both are anchored to Pacific time regardless of the zone shown above.</p>
       <div class="timers">
         <div class="tmr" id="baitBox"><span class="lab">Bait shop restock</span><b id="baitOut">—</b><small id="baitAt"></small></div>
         <div class="tmr" id="weekBox"><span class="lab">Weekly leaderboard closes</span><b id="weekOut">—</b><small id="weekAt"></small></div>
       </div>
       <p class="muted" style="margin-top:10px">The bait restock is a 60-minute cycle: at 0:00 it flips straight back to 60:00.</p>
     </div>
+  </section>
+  <section id="p-settings" class="pane hide">
+    <div class="card"><h3>Look</h3><div class="filters" id="setLook"></div></div>
+    <div class="card"><h3>Tier colors</h3><p class="muted">Tap a swatch, or use the color boxes for any color.</p><div id="setTiers"></div></div>
     <button class="act" id="setReset" type="button">Reset to default</button>
     <p class="muted">Settings are saved in this browser only.</p>
   </section>
@@ -771,14 +785,29 @@ function buildSettings(){
 document.getElementById("setReset").onclick=()=>{UI={};applyUI();buildSettings();};
 applyUI();buildSettings();
 /* ================= Update & Time ================= */
-const TZS=[["America/Vancouver","Pacific · Vancouver"],["America/Denver","Mountain · Denver"],["America/Chicago","Central · Chicago"],["America/New_York","Eastern · New York"],["America/Halifax","Atlantic · Halifax"],["America/Sao_Paulo","Brasília"],["UTC","UTC"],["Europe/London","UK · London"],["Europe/Berlin","Central Europe · Berlin"],["Europe/Athens","Eastern Europe · Athens"],["Asia/Kolkata","India · Kolkata"],["Asia/Tokyo","Japan · Tokyo"],["Australia/Sydney","Sydney"],["Pacific/Auckland","Auckland"]];
+const TZPREF=["America/Vancouver","America/Denver","America/Chicago","America/New_York","America/Halifax","America/St_Johns","UTC"];
 const DEF_TZ="America/Vancouver";
 const BAIT_MINUTES=60;   // bait shop cycle, in minutes
-const WEEK_DAY=3;        // 0 Sun … 3 Wed
-const WEEK_HOUR=14;      // 2 PM Pacific
+const WEEK_DAY=5;        // 0 Sun … 5 Fri
+const WEEK_HOUR=12;      // 12 PM Pacific (confirm the minute)
 const WEEK_MINUTE=0;
-const tzSel=document.getElementById("tzSel");
-TZS.forEach(([v,t])=>tzSel.append(new Option(t,v)));
+const tzSel=document.getElementById("tzSel"),tzSearch=document.getElementById("tzSearch"),tzCount=document.getElementById("tzCount");
+const ALL_TZ=(()=>{try{return Intl.supportedValuesOf("timeZone");}catch(e){return TZPREF;}})();
+const tzLabel=z=>z.replace(/_/g," ").replace(/\//g," · ");
+const preferred=ALL_TZ.filter(z=>TZPREF.includes(z));
+const rest=ALL_TZ.filter(z=>!TZPREF.includes(z));
+function fillZones(filter){
+  const q=filter.trim().toLowerCase();
+  const pick=list=>list.filter(z=>!q||z.toLowerCase().replace(/_/g," ").includes(q));
+  const head=pick(preferred),tail=pick(rest);
+  tzSel.replaceChildren();
+  if(head.length){const g=document.createElement("optgroup");g.label="Common";head.forEach(z=>g.append(new Option(tzLabel(z),z)));tzSel.append(g);}
+  if(tail.length){const g=document.createElement("optgroup");g.label="All zones";tail.forEach(z=>g.append(new Option(tzLabel(z),z)));tzSel.append(g);}
+  if(!head.length&&!tail.length)tzSel.append(new Option("No match",""));
+  tzCount.textContent=`${head.length+tail.length} of ${ALL_TZ.length} zones shown`;
+  const want=UI.tz||DEF_TZ;
+  if([...tzSel.options].some(o=>o.value===want))tzSel.value=want;
+}
 const theTZ=()=>UI.tz||DEF_TZ;
 const fmtCache=new Map();
 function zf(z,opts){
@@ -833,9 +862,17 @@ function tick(){
   document.getElementById("weekAt").textContent="Closes "+zf(z,{weekday:"long",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(target));
 }
 setInterval(tick,1000);
+fillZones("");
 tzSel.value=UI.tz||DEF_TZ;
-tzSel.onchange=()=>{UI.tz=tzSel.value;applyUI();tick();};
-document.getElementById("setReset").onclick=()=>{UI={};applyUI();buildSettings();tzSel.value=DEF_TZ;tick();};
+tzSearch.oninput=()=>fillZones(tzSearch.value);
+tzSel.onchange=()=>{if(!tzSel.value)return;UI.tz=tzSel.value;applyUI();tick();};
+document.getElementById("tzMine").onclick=()=>{
+  const mine=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if(!mine)return;
+  if(![...tzSel.options].some(o=>o.value===mine))fillZones("");
+  tzSel.value=mine;UI.tz=mine;applyUI();tick();
+};
+document.getElementById("setReset").onclick=()=>{UI={};applyUI();buildSettings();fillZones("");tzSel.value=DEF_TZ;tick();};
 tick();
 </script>
 </body>

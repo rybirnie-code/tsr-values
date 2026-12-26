@@ -1039,7 +1039,7 @@ document.getElementById("acctClose").onclick = () => { acct.hidden = true; };
 acct.onclick = e => { if (e.target === acct) acct.hidden = true; };
 document.querySelectorAll("[data-acct]").forEach(b => b.onclick = () => openAcct(b.dataset.acct));
 
-const toSynthEmail = u => `${u.toLowerCase().replace(/[^a-z0-9]/g, "")}@tsr.local`;
+const toSynthEmail = u => `${u.toLowerCase().replace(/[^a-z0-9]/g, "")}@tsrvalues.com`;
 
 async function ensureProfile(user, fallbackUsername) {
   const cleanName = fallbackUsername || user.user_metadata?.username || user.email.split("@")[0];

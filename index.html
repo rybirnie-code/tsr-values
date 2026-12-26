@@ -205,6 +205,7 @@ body.dark .wheelNum.blk{color:#cfd6ff}
 .up{color:var(--green)}.down{color:var(--red)}
 .gate{border:3px dashed var(--line);border-radius:14px;padding:14px;text-align:center;font-weight:700}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header>
@@ -416,13 +417,13 @@ body.dark .wheelNum.blk{color:#cfd6ff}
 <div id="acct" role="dialog" aria-modal="true" aria-label="Account" hidden>
   <div class="acctCard">
     <h3 id="acctTitle">Log in</h3>
-    <p class="muted" style="margin-bottom:12px">Accounts live in this browser only.</p>
+    <p class="muted" style="margin-bottom:12px">Synced with Supabase across devices.</p>
     <div class="acctTabs">
       <button class="gb on" data-acct="login" type="button">Log in</button>
       <button class="gb" data-acct="signup" type="button">Sign up</button>
     </div>
-    <input id="acctUser" placeholder="Username" autocomplete="username" maxlength="16">
-    <input id="acctPass" type="password" placeholder="Password" autocomplete="current-password">
+    <input id="acctUser" placeholder="Username (3–16 chars)" autocomplete="username" maxlength="16">
+    <input id="acctPass" type="password" placeholder="Password (6+ chars)" autocomplete="current-password">
     <p class="err" id="acctErr"></p>
     <button class="act" id="acctGo" type="button" style="width:100%">Log in</button>
     <button class="act" id="acctOut" type="button" style="width:100%;margin-top:8px;background:#ff5a6e;color:#fff" hidden>Log out</button>
@@ -975,176 +976,287 @@ document.getElementById("tzMine").onclick=()=>{
 };
 document.getElementById("setReset").onclick=()=>{UI={};applyUI();buildSettings();fillZones("");tzSel.value=DEF_TZ;tick();};
 
-/* ================= Accounts ================= */
-const ACCKEY="tsr_accounts",SESKEY="tsr_session";
-let ACCTS={};
-try{ACCTS=JSON.parse(localStorage.getItem(ACCKEY))||{};}catch(e){}
-let CAS_USER=localStorage.getItem(SESKEY)||null;
-const accSave=()=>{try{localStorage.setItem(ACCKEY,JSON.stringify(ACCTS));}catch(e){}};
-function blankCas(){return{bal:1000,last:0,bail:0,ledger:{d:{k:"",v:0},w:{k:"",v:0},y:{k:"",v:0},l:{k:"all",v:0}}};}
-function casOf(u){const a=ACCTS[u];if(!a.cas)a.cas=blankCas();if(!a.cas.ledger)a.cas.ledger=blankCas().ledger;return a.cas;}
-async function hashPw(pw,saltB64){
-  if(crypto&&crypto.subtle){
-    const enc=new TextEncoder();
-    const salt=Uint8Array.from(atob(saltB64),c=>c.charCodeAt(0));
-    const k=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]);
-    const b=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:120000,hash:"SHA-256"},k,256);
-    return "s:"+btoa(String.fromCharCode(...new Uint8Array(b)));
-  }
-  let h=2166136261;const s=pw+saltB64;
-  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
-  return "f:"+(h>>>0).toString(16);
+/* ================= Accounts (Supabase) ================= */
+const SUPABASE_URL = "https://ysuyvdwsmyteafgnksii.supabase.co";
+const SUPABASE_KEY = "sb_publishable_VikZdpLQUdXrrT3-oQg7Iw_3uJedSD4";
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+const acctBtn = document.getElementById("acctBtn"),
+  acct = document.getElementById("acct"),
+  acctErr = document.getElementById("acctErr"),
+  acctGo = document.getElementById("acctGo"),
+  acctOut = document.getElementById("acctOut"),
+  acctTitle = document.getElementById("acctTitle");
+
+let acctMode = "login";
+let CURRENT_USER = null; // { id, username }
+let PROFILE = null;      // row from public.profiles
+
+function blankProfile(id, username) {
+  const k = periodKeys();
+  return {
+    id,
+    username,
+    bal: 1000,
+    last: 0,
+    bail: 0,
+    profit_daily: 0,
+    profit_weekly: 0,
+    profit_yearly: 0,
+    profit_lifetime: 0,
+    pk_d: k.d,
+    pk_w: k.w,
+    pk_y: k.y
+  };
 }
-const acctBtn=document.getElementById("acctBtn"),acct=document.getElementById("acct"),
-  acctErr=document.getElementById("acctErr"),acctGo=document.getElementById("acctGo"),
-  acctOut=document.getElementById("acctOut"),acctTitle=document.getElementById("acctTitle");
-let acctMode="login";
-function acctRender(){
-  if(CAS_USER){
-    acctBtn.textContent=CAS_USER;
+
+function acctRender() {
+  if (CURRENT_USER) {
+    acctBtn.textContent = CURRENT_USER.username;
     acctBtn.classList.add("in");
-    acctOut.hidden=false;
-  }else{
-    acctBtn.textContent="Log in";
+    acctOut.hidden = false;
+  } else {
+    acctBtn.textContent = "Log in";
     acctBtn.classList.remove("in");
-    acctOut.hidden=true;
+    acctOut.hidden = true;
   }
-  document.getElementById("casGate").hidden=!!CAS_USER;
-  document.getElementById("casBody").hidden=!CAS_USER;
+  document.getElementById("casGate").hidden = !!CURRENT_USER;
+  document.getElementById("casBody").hidden = !CURRENT_USER;
 }
-function openAcct(mode){
-  acctMode=mode;acct.hidden=false;acctErr.textContent="";
-  acctTitle.textContent=mode==="signup"?"Sign up":"Log in";
-  acctGo.textContent=mode==="signup"?"Create account":"Log in";
-  document.querySelectorAll("[data-acct]").forEach(b=>b.classList.toggle("on",b.dataset.acct===mode));
+
+function openAcct(mode) {
+  acctMode = mode;
+  acct.hidden = false;
+  acctErr.textContent = "";
+  acctTitle.textContent = mode === "signup" ? "Sign up" : "Log in";
+  acctGo.textContent = mode === "signup" ? "Create account" : "Log in";
+  document.querySelectorAll("[data-acct]").forEach(b => b.classList.toggle("on", b.dataset.acct === mode));
   document.getElementById("acctUser").focus();
 }
-acctBtn.onclick=()=>openAcct("login");
-document.getElementById("acctClose").onclick=()=>{acct.hidden=true;};
-acct.onclick=e=>{if(e.target===acct)acct.hidden=true;};
-document.querySelectorAll("[data-acct]").forEach(b=>b.onclick=()=>openAcct(b.dataset.acct));
-acctGo.onclick=async()=>{
-  const u=document.getElementById("acctUser").value.trim();
-  const p=document.getElementById("acctPass").value;
-  acctErr.textContent="";
-  const key=u.toLowerCase();
-  if(acctMode==="signup"){
-    if(!/^[A-Za-z0-9_]{3,16}$/.test(u)){acctErr.textContent="3–16 letters, numbers or underscores.";return;}
-    if(ACCTS[key]){acctErr.textContent="That name is taken.";return;}
-    if(p.length<4){acctErr.textContent="Password needs 4+ characters.";return;}
-    const salt=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
-    ACCTS[key]={name:u,salt,hash:await hashPw(p,salt),created:Date.now(),cas:blankCas()};
-    accSave();loadUser(key);acct.hidden=true;
-  }else{
-    const a=ACCTS[key];
-    if(!a){acctErr.textContent="No account with that name.";return;}
-    if(await hashPw(p,a.salt)!==a.hash){acctErr.textContent="Wrong password.";return;}
-    loadUser(key);acct.hidden=true;
-  }
-  document.getElementById("acctPass").value="";
-};
-acctOut.onclick=()=>{logout();acct.hidden=true;};
-document.getElementById("acctPass").addEventListener("keydown",e=>{if(e.key==="Enter")acctGo.click();});
 
-let CAS=null;
-function loadUser(key){
-  CAS_USER=key;localStorage.setItem(SESKEY,key);
-  CAS=casOf(key);acctRender();casRender();boardBuild();
+acctBtn.onclick = () => openAcct("login");
+document.getElementById("acctClose").onclick = () => { acct.hidden = true; };
+acct.onclick = e => { if (e.target === acct) acct.hidden = true; };
+document.querySelectorAll("[data-acct]").forEach(b => b.onclick = () => openAcct(b.dataset.acct));
+
+const toSynthEmail = u => `${u.toLowerCase()}@tsr.local`;
+
+async function ensureProfile(user, fallbackUsername) {
+  const cleanName = fallbackUsername || user.user_metadata?.username || user.email.split("@")[0];
+  let { data, error } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  if (error) throw error;
+  if (!data) {
+    const row = {
+      id: user.id,
+      username: cleanName,
+      profit_daily: 0,
+      profit_weekly: 0,
+      profit_yearly: 0,
+      profit_lifetime: 0,
+      updated_at: new Date().toISOString()
+    };
+    const ins = await sb.from("profiles").upsert(row, { onConflict: "id" }).select().single();
+    if (ins.error) throw ins.error;
+    data = ins.data;
+  }
+  const k = periodKeys();
+  PROFILE = Object.assign(blankProfile(user.id, data.username || cleanName), data, {
+    pk_d: k.d,
+    pk_w: k.w,
+    pk_y: k.y
+  });
 }
-function logout(){
-  CAS_USER=null;localStorage.removeItem(SESKEY);CAS=null;
-  acctRender();casRender();
+
+async function persistProfile() {
+  if (!sb || !CURRENT_USER || !PROFILE) return;
+  const payload = {
+    id: CURRENT_USER.id,
+    username: CURRENT_USER.username,
+    profit_daily: Math.trunc(PROFILE.profit_daily || 0),
+    profit_weekly: Math.trunc(PROFILE.profit_weekly || 0),
+    profit_yearly: Math.trunc(PROFILE.profit_yearly || 0),
+    profit_lifetime: Math.trunc(PROFILE.profit_lifetime || 0),
+    updated_at: new Date().toISOString()
+  };
+  const { error } = await sb.from("profiles").upsert(payload, { onConflict: "id" });
+  if (error) say("Sync error: " + error.message);
+}
+
+acctGo.onclick = async () => {
+  if (!sb) { acctErr.textContent = "Supabase SDK failed to load."; return; }
+  const u = document.getElementById("acctUser").value.trim();
+  const p = document.getElementById("acctPass").value;
+  acctErr.textContent = "";
+
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(u)) {
+    acctErr.textContent = "3–16 letters, numbers or underscores.";
+    return;
+  }
+  if (p.length < 6) {
+    acctErr.textContent = "Password needs 6+ characters.";
+    return;
+  }
+
+  acctGo.disabled = true;
+  try {
+    const email = toSynthEmail(u);
+    if (acctMode === "signup") {
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password: p,
+        options: { data: { username: u } }
+      });
+      if (error) { acctErr.textContent = error.message; return; }
+      if (!data.session) {
+        acctErr.textContent = "Account created. Disable email confirmation in Supabase Auth if you want instant login.";
+        return;
+      }
+      CURRENT_USER = { id: data.user.id, username: u };
+      await ensureProfile(data.user, u);
+      await persistProfile();
+      acctRender(); casRender(); boardBuild();
+      acct.hidden = true;
+    } else {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: p });
+      if (error) { acctErr.textContent = "Invalid username or password."; return; }
+      CURRENT_USER = { id: data.user.id, username: data.user.user_metadata?.username || u };
+      await ensureProfile(data.user, u);
+      acctRender(); casRender(); boardBuild();
+      acct.hidden = true;
+    }
+    document.getElementById("acctPass").value = "";
+  } catch (err) {
+    acctErr.textContent = err.message || "Authentication failed.";
+  } finally {
+    acctGo.disabled = false;
+  }
+};
+
+acctOut.onclick = async () => {
+  if (sb) await sb.auth.signOut();
+  CURRENT_USER = null;
+  PROFILE = null;
+  acctRender(); casRender(); boardPaint();
+  acct.hidden = true;
+};
+
+document.getElementById("acctPass").addEventListener("keydown", e => {
+  if (e.key === "Enter") acctGo.click();
+});
+
+async function initAuth() {
+  if (!sb) { acctRender(); casRender(); return; }
+  const { data: { session } } = await sb.auth.getSession();
+  if (session && session.user) {
+    const uname = session.user.user_metadata?.username || session.user.email.split("@")[0];
+    CURRENT_USER = { id: session.user.id, username: uname };
+    await ensureProfile(session.user, uname);
+  }
+  acctRender(); casRender(); boardBuild();
 }
 
 /* ================= Casino ================= */
-const casBalEl=document.getElementById("casBal"),casMsg=document.getElementById("casMsg");
-const money=n=>n.toLocaleString("en-US");
-function casRender(){casBalEl.textContent=CAS?money(CAS.bal):"—";}
-function casSave(){if(CAS&&CAS_USER){accSave();}}
-function say(t){casMsg.textContent=t;}
-function periodKeys(){
-  const p=partsOf(Date.now(),DEF_TZ);
-  const day=`${p.year}-${pad(p.month)}-${pad(p.day)}`;
-  const dn=Math.floor((Date.UTC(p.year,p.month-1,p.day)-Date.UTC(2024,0,1))/864e5);
-  return {d:day,w:`${p.year}-w${Math.floor(dn/7)}`,y:String(p.year),l:"all"};
+const casBalEl = document.getElementById("casBal"), casMsg = document.getElementById("casMsg");
+const money = n => n.toLocaleString("en-US");
+function casRender() { casBalEl.textContent = PROFILE ? money(PROFILE.bal) : "—"; }
+function say(t) { casMsg.textContent = t; }
+function periodKeys() {
+  const p = partsOf(Date.now(), DEF_TZ);
+  const day = `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+  const dn = Math.floor((Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(2024, 0, 1)) / 864e5);
+  return { d: day, w: `${p.year}-w${Math.floor(dn / 7)}`, y: String(p.year), l: "all" };
 }
-function addProfit(delta){
-  if(!CAS)return;
-  const k=periodKeys();
-  ["d","w","y","l"].forEach(t=>{
-    const b=CAS.ledger[t]||(CAS.ledger[t]={k:"",v:0});
-    if(b.k!==k[t]){b.k=k[t];b.v=0;}
-    b.v+=delta;
-  });
-  casSave();
+function addProfit(delta) {
+  if (!PROFILE) return;
+  const k = periodKeys();
+  if (PROFILE.pk_d !== k.d) { PROFILE.pk_d = k.d; PROFILE.profit_daily = 0; }
+  if (PROFILE.pk_w !== k.w) { PROFILE.pk_w = k.w; PROFILE.profit_weekly = 0; }
+  if (PROFILE.pk_y !== k.y) { PROFILE.pk_y = k.y; PROFILE.profit_yearly = 0; }
+  PROFILE.profit_daily += delta;
+  PROFILE.profit_weekly += delta;
+  PROFILE.profit_yearly += delta;
+  PROFILE.profit_lifetime += delta;
+  persistProfile();
 }
-function take(n){
-  if(!CAS){say("Log in to play.");return false;}
-  if(CAS.bal<n){say("Not enough tokens.");return false;}
-  CAS.bal-=n;addProfit(-n);casSave();casRender();return true;
+function take(n) {
+  if (!PROFILE) { say("Log in to play."); return false; }
+  if (PROFILE.bal < n) { say("Not enough tokens."); return false; }
+  PROFILE.bal -= n;
+  addProfit(-n);
+  casRender();
+  return true;
 }
-function give(n,track){
-  if(!CAS)return;
-  CAS.bal+=n;
-  if(track!==false)addProfit(n);
-  casSave();casRender();
+function give(n, track) {
+  if (!PROFILE) return;
+  PROFILE.bal += n;
+  if (track !== false) addProfit(n);
+  else persistProfile();
+  casRender();
 }
-document.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("[data-game]").forEach(x=>x.classList.remove("on"));b.classList.add("on");
-  document.querySelectorAll(".game").forEach(g=>g.classList.add("hide"));
-  document.getElementById("g-"+b.dataset.game).classList.remove("hide");
-  if(b.dataset.game==="board")boardBuild();
+document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-game]").forEach(x => x.classList.remove("on")); b.classList.add("on");
+  document.querySelectorAll(".game").forEach(g => g.classList.add("hide"));
+  document.getElementById("g-" + b.dataset.game).classList.remove("hide");
+  if (b.dataset.game === "board") boardBuild();
 });
-document.getElementById("casDaily").onclick=()=>{
-  if(!CAS)return;
-  if(Date.now()-CAS.last<864e5){say("Already claimed today.");return;}
-  CAS.last=Date.now();give(1000,false);say("+1,000 tokens.");
+document.getElementById("casDaily").onclick = () => {
+  if (!PROFILE) return;
+  if (Date.now() - PROFILE.last < 864e5) { say("Already claimed today."); return; }
+  PROFILE.last = Date.now();
+  give(1000, false);
+  say("+1,000 tokens.");
 };
-document.getElementById("casBail").onclick=()=>{
-  if(!CAS)return;
-  if(CAS.bal>=10){say("Bailout only under 10 tokens.");return;}
-  if(Date.now()-CAS.bail<3e5){say("Bailout cooling down.");return;}
-  CAS.bail=Date.now();give(50,false);say("+50 tokens.");
+document.getElementById("casBail").onclick = () => {
+  if (!PROFILE) return;
+  if (PROFILE.bal >= 10) { say("Bailout only under 10 tokens."); return; }
+  if (Date.now() - PROFILE.bail < 3e5) { say("Bailout cooling down."); return; }
+  PROFILE.bail = Date.now();
+  give(50, false);
+  say("+50 tokens.");
 };
-function casinoTick(){
-  if(!CAS)return;
-  const left=Math.max(0,864e5-(Date.now()-CAS.last));
-  const b=document.getElementById("casDaily");
-  b.textContent=left>0?"Claim in "+weekStr(Math.ceil(left/1000)):"Claim 1,000";
-  b.style.opacity=left>0?.6:1;
+function casinoTick() {
+  if (!PROFILE) return;
+  const left = Math.max(0, 864e5 - (Date.now() - PROFILE.last));
+  const b = document.getElementById("casDaily");
+  b.textContent = left > 0 ? "Claim in " + weekStr(Math.ceil(left / 1000)) : "Claim 1,000";
+  b.style.opacity = left > 0 ? .6 : 1;
 }
 
 /* board */
-let boardKind="d",boardSnap=null,boardBucket=-1;
-const boardOut=document.getElementById("boardOut"),boardNext=document.getElementById("boardNext");
-function boardBuild(){
-  boardBucket=Math.floor(Date.now()/288e5);
-  const k=periodKeys()[boardKind];
-  const rows=Object.keys(ACCTS).map(u=>{
-    const a=ACCTS[u],b=a.cas&&a.cas.ledger&&a.cas.ledger[boardKind];
-    return {name:a.name||u,v:b&&b.k===k?b.v:0,you:u===CAS_USER};
-  }).sort((x,y)=>y.v-x.v);
-  boardSnap=rows;
+let boardKind = "d", boardSnap = null, boardBucket = -1;
+const boardOut = document.getElementById("boardOut"), boardNext = document.getElementById("boardNext");
+const BOARD_COL = { d: "profit_daily", w: "profit_weekly", y: "profit_yearly", l: "profit_lifetime" };
+async function boardBuild() {
+  boardBucket = Math.floor(Date.now() / 288e5);
+  if (!sb || !CURRENT_USER) { boardSnap = null; boardPaint(); return; }
+  const col = BOARD_COL[boardKind] || "profit_daily";
+  const { data, error } = await sb.from("profiles").select("id,username,profit_daily,profit_weekly,profit_yearly,profit_lifetime").order(col, { ascending: false }).limit(50);
+  if (error) { boardOut.innerHTML = `<p class="muted">Could not load board: ${error.message}</p>`; return; }
+  boardSnap = (data || []).map(r => ({
+    name: r.username || "Player",
+    v: Number(r[col] || 0),
+    you: r.id === CURRENT_USER.id
+  }));
   boardPaint();
 }
-function boardPaint(){
-  if(!boardSnap){boardOut.innerHTML='<p class="muted">Log in to view the board.</p>';return;}
-  if(!boardSnap.length){boardOut.innerHTML='<p class="muted">No accounts on this device yet.</p>';return;}
-  boardOut.innerHTML=boardSnap.map((r,i)=>
-    `<div class="boardRow${r.you?" you":""}"><span class="rank">${i+1}</span><span>${r.name}</span>
-     <span class="amt ${r.v>0?"up":r.v<0?"down":""}">${r.v>0?"+":""}${money(r.v)}</span></div>`).join("");
+function boardPaint() {
+  if (!boardSnap) { boardOut.innerHTML = '<p class="muted">Log in to view the board.</p>'; return; }
+  if (!boardSnap.length) { boardOut.innerHTML = '<p class="muted">No accounts yet.</p>'; return; }
+  boardOut.innerHTML = boardSnap.map((r, i) =>
+    `<div class="boardRow${r.you ? " you" : ""}"><span class="rank">${i + 1}</span><span>${r.name}</span>
+     <span class="amt ${r.v > 0 ? "up" : r.v < 0 ? "down" : ""}">${r.v > 0 ? "+" : ""}${money(r.v)}</span></div>`).join("");
 }
-function boardTick(){
-  if(!CAS)return;
-  const left=Math.max(0,288e5-(Date.now()%288e5));
-  boardNext.textContent="Next rebuild in "+weekStr(Math.ceil(left/1000))+" · daily resets at Pacific midnight, weekly Monday, yearly January 1";
-  if(Math.floor(Date.now()/288e5)!==boardBucket)boardBuild();
+function boardTick() {
+  if (!PROFILE) return;
+  const left = Math.max(0, 288e5 - (Date.now() % 288e5));
+  boardNext.textContent = "Next rebuild in " + weekStr(Math.ceil(left / 1000)) + " · daily resets at Pacific midnight, weekly Monday, yearly January 1";
+  if (Math.floor(Date.now() / 288e5) !== boardBucket) boardBuild();
 }
-document.querySelectorAll("[data-board]").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("[data-board]").forEach(x=>x.classList.remove("on"));b.classList.add("on");
-  boardKind=b.dataset.board;boardBuild();
+document.querySelectorAll("[data-board]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-board]").forEach(x => x.classList.remove("on")); b.classList.add("on");
+  boardKind = b.dataset.board; boardBuild();
 });
-document.getElementById("boardRefresh").onclick=boardBuild;
+document.getElementById("boardRefresh").onclick = boardBuild;
 
 /* slots */
 const SYM=[["🥚",2,9],["🐣",4,6],["🦎",10,3.5],["🐉",30,2],["✨",150,1],["👑",1000,0.4]];
@@ -1312,8 +1424,7 @@ document.getElementById("pkDraw").onclick=()=>{
   else pkOut.textContent=`${best[0][0]} wins with ${NAMES[best[0][1][0]]}. You had ${NAMES[sY[0]]}.`;
 };
 
-acctRender();casRender();boardPaint();
-if(CAS_USER&&ACCTS[CAS_USER])loadUser(CAS_USER);
+initAuth();
 tick();
 </script>
 </body>

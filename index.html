@@ -422,8 +422,8 @@ body.dark .wheelNum.blk{color:#cfd6ff}
       <button class="gb on" data-acct="login" type="button">Log in</button>
       <button class="gb" data-acct="signup" type="button">Sign up</button>
     </div>
-    <input id="acctUser" placeholder="Username (3–16 chars)" autocomplete="username" maxlength="16">
-    <input id="acctPass" type="password" placeholder="Password (6+ chars)" autocomplete="current-password">
+    <input id="acctUser" placeholder="Username (3–24 chars)" autocomplete="username" maxlength="24">
+    <input id="acctPass" type="password" placeholder="Password (6+ chars, A-Z, a-z, 0-9, symbols ok)" autocomplete="current-password">
     <p class="err" id="acctErr"></p>
     <button class="act" id="acctGo" type="button" style="width:100%">Log in</button>
     <button class="act" id="acctOut" type="button" style="width:100%;margin-top:8px;background:#ff5a6e;color:#fff" hidden>Log out</button>
@@ -1039,7 +1039,7 @@ document.getElementById("acctClose").onclick = () => { acct.hidden = true; };
 acct.onclick = e => { if (e.target === acct) acct.hidden = true; };
 document.querySelectorAll("[data-acct]").forEach(b => b.onclick = () => openAcct(b.dataset.acct));
 
-const toSynthEmail = u => `${u.toLowerCase()}@tsr.local`;
+const toSynthEmail = u => `${u.toLowerCase().replace(/[^a-z0-9]/g, "")}@tsr.local`;
 
 async function ensureProfile(user, fallbackUsername) {
   const cleanName = fallbackUsername || user.user_metadata?.username || user.email.split("@")[0];
@@ -1088,12 +1088,12 @@ acctGo.onclick = async () => {
   const p = document.getElementById("acctPass").value;
   acctErr.textContent = "";
 
-  if (!/^[A-Za-z0-9_]{3,16}$/.test(u)) {
-    acctErr.textContent = "3–16 letters, numbers or underscores.";
+  if (!/^[A-Za-z0-9._'-]{3,24}$/.test(u)) {
+    acctErr.textContent = "Username: 3–24 letters, numbers, or . _ - '";
     return;
   }
-  if (p.length < 6) {
-    acctErr.textContent = "Password needs 6+ characters.";
+  if (p.length < 6 || !/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/[0-9]/.test(p)) {
+    acctErr.textContent = "Password needs 6+ chars with uppercase, lowercase, and a number.";
     return;
   }
 

@@ -204,6 +204,24 @@ body.dark .wheelNum.blk{color:#cfd6ff}
 .boardRow .amt{margin-left:auto;font-variant-numeric:tabular-nums}
 .up{color:var(--green)}.down{color:var(--red)}
 .gate{border:3px dashed var(--line);border-radius:14px;padding:14px;text-align:center;font-weight:700}
+
+/* casino & settings polish */
+#p-casino.cas-arcade .card{border-color:#232a63;box-shadow:0 5px 0 var(--ink)}
+#p-casino.cas-neon .card{background:linear-gradient(160deg,#1a1744,#101533);color:#f3f4ff;border-color:#5b67ff}
+#p-casino.cas-neon .tmr,#p-casino.cas-neon .seat,#p-casino.cas-neon .reel,#p-casino.cas-neon .cf:not(.back){background:#191e47;color:#f3f4ff;border-color:#6d78ff}
+#p-casino.cas-felt .seat,#p-casino.cas-felt #g-bj,#p-casino.cas-felt #g-poker{background:radial-gradient(circle at top,#1c6b45,#11472d);color:#f4fff8;border-color:#0b2e1d}
+#p-casino.cas-felt .seat b{color:#d8f8e4}
+.histRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:24px}
+.histChip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink)}
+.histChip.win{background:#dcfce7;color:#0f8a3c}
+.histChip.lose{background:#fee2e2;color:#d92644}
+.cf.disc{opacity:.45;transform:translateY(-6px);outline:3px solid #ef4444}
+.discTag{display:block;font-size:9px;letter-spacing:.04em;color:#ef4444;margin-top:2px}
+.handHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.handScore{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:8px;background:rgba(35,42,99,.1)}
+body.cas-hide-tips #p-casino .card > p.muted{display:none}
+@keyframes casShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.cas-shake{animation:casShake .28s ease-in-out}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -330,16 +348,19 @@ body.dark .wheelNum.blk{color:#cfd6ff}
         <button class="gb" data-game="bj">🃏 Blackjack</button>
         <button class="gb" data-game="poker">♠️ Poker</button>
         <button class="gb" data-game="board">🏆 Board</button>
+        <button class="gb" id="casViewAll" type="button">Show all</button>
       </div>
       <div class="card game" id="g-slots">
         <h3>Egg Slots</h3>
         <p class="muted">Three of a kind pays the symbol. Two of a kind returns your stake.</p>
         <div class="reels"><div class="reel" id="r0">🥚</div><div class="reel" id="r1">🥚</div><div class="reel" id="r2">🥚</div></div>
         <div class="filters">
-          <select id="slotBet"><option value="10">Bet 10</option><option value="50">Bet 50</option><option value="100">Bet 100</option><option value="500">Bet 500</option></select>
+          <select id="slotBet"><option value="10">Bet 10</option><option value="50">Bet 50</option><option value="100">Bet 100</option><option value="250">Bet 250</option><option value="500">Bet 500</option><option value="1000">Bet 1,000</option><option value="custom">Custom…</option></select>
+          <input id="slotCustom" type="number" min="1" step="1" placeholder="Custom bet" style="width:110px" hidden>
           <button class="act" id="slotSpin">Spin</button>
         </div>
         <div class="out" id="slotOut"></div>
+        <div class="histRow" id="slotHist" aria-label="Recent slot results"></div>
       </div>
       <div class="card game hide" id="g-roul">
         <h3>Roulette</h3>
@@ -354,18 +375,21 @@ body.dark .wheelNum.blk{color:#cfd6ff}
             <option value="num">Straight number</option>
           </select>
           <input id="rNumIn" type="number" min="0" max="36" placeholder="0–36" style="width:80px">
-          <select id="rAmt"><option value="10">10</option><option value="50">50</option><option value="100">100</option><option value="500">500</option></select>
+          <select id="rAmt"><option value="10">10</option><option value="50">50</option><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1,000</option><option value="custom">Custom…</option></select>
+          <input id="rCustom" type="number" min="1" step="1" placeholder="Custom bet" style="width:110px" hidden>
           <button class="act" id="rSpin">Spin</button>
         </div>
         <div class="out" id="rOut"></div>
+        <div class="histRow" id="rHist" aria-label="Recent roulette numbers"></div>
       </div>
       <div class="card game hide" id="g-bj">
         <h3>Blackjack</h3>
         <p class="muted">Dealer stands on 17. Blackjack pays 3:2.</p>
-        <div class="seat"><b>Dealer</b><div class="hand" id="dHand"></div></div>
-        <div class="seat"><b>You</b><div class="hand" id="pHand"></div></div>
+        <div class="seat"><div class="handHead"><b>Dealer</b><span class="handScore" id="dScore">—</span></div><div class="hand" id="dHand"></div></div>
+        <div class="seat"><div class="handHead"><b>You</b><span class="handScore" id="pScore">—</span></div><div class="hand" id="pHand"></div></div>
         <div class="filters">
-          <select id="bjBet"><option value="10">Bet 10</option><option value="50">Bet 50</option><option value="100">Bet 100</option><option value="500">Bet 500</option></select>
+          <select id="bjBet"><option value="10">Bet 10</option><option value="50">Bet 50</option><option value="100">Bet 100</option><option value="250">Bet 250</option><option value="500">Bet 500</option><option value="1000">Bet 1,000</option><option value="custom">Custom…</option></select>
+          <input id="bjCustom" type="number" min="1" step="1" placeholder="Custom bet" style="width:110px" hidden>
           <button class="act" id="bjDeal">Deal</button>
           <button class="act" id="bjHit">Hit</button>
           <button class="act" id="bjStand">Stand</button>
@@ -376,9 +400,9 @@ body.dark .wheelNum.blk{color:#cfd6ff}
       <div class="card game hide" id="g-poker">
         <h3>Poker</h3>
         <p class="muted">Five-card draw against two bots. Ante 50 each, discard what you like, best hand takes the pot.</p>
-        <div class="seat"><b>Bot Rook</b><div class="hand" id="bk0"></div></div>
-        <div class="seat"><b>Bot Vex</b><div class="hand" id="bk1"></div></div>
-        <div class="seat"><b>You</b><div class="hand" id="pkYou"></div></div>
+        <div class="seat"><div class="handHead"><b>Bot Rook</b><span class="handScore" id="bk0Label">—</span></div><div class="hand" id="bk0"></div></div>
+        <div class="seat"><div class="handHead"><b>Bot Vex</b><span class="handScore" id="bk1Label">—</span></div><div class="hand" id="bk1"></div></div>
+        <div class="seat"><div class="handHead"><b>You</b><span class="handScore" id="pkYouLabel">Select cards to discard</span></div><div class="hand" id="pkYou"></div></div>
         <div class="filters">
           <button class="act" id="pkDeal">Deal</button>
           <button class="act" id="pkDraw">Draw</button>
@@ -402,6 +426,7 @@ body.dark .wheelNum.blk{color:#cfd6ff}
   </section>
   <section id="p-settings" class="pane hide">
     <div class="card"><h3>Look</h3><div class="filters" id="setLook"></div></div>
+    <div class="card"><h3>Casino settings</h3><p class="muted">Customize default stakes, spin speed, table theme, and bet alerts.</p><div class="filters" id="setCasino"></div></div>
     <div class="card"><h3>Tier colors</h3><p class="muted">Tap a swatch, or use the color boxes for any color.</p><div id="setTiers"></div></div>
     <button class="act" id="setReset" type="button">Reset to default</button>
     <p class="muted">Settings are saved in this browser only.</p>
@@ -880,7 +905,49 @@ function buildSettings(){
     box.append(d);
   });
 }
-document.getElementById("setReset").onclick=()=>{UI={};applyUI();buildSettings();};
+const CAS_LOOK=[
+  ["casDefBet","Default Bet",[["10","Bet 10"],["50","Bet 50"],["100","Bet 100"],["250","Bet 250"],["500","Bet 500"],["1000","Bet 1,000"]]],
+  ["casSpeed","Spin Speed",[["normal","Normal speed"],["fast","Fast / Instant"]]],
+  ["casStyle","Casino Vibe",[["arcade","Classic Arcade"],["neon","Neon Midnight"],["felt","Felt Table"]]],
+  ["casWarn","Big Bet Alert",[["on","Warn on 500+"],["off","No big bet alert"]]],
+  ["casTips","Game Tips",[["show","Show tips"],["hide","Hide tips"]]]
+];
+function syncCasPrefs(){
+  const pane=document.getElementById("p-casino");
+  pane.classList.remove("cas-arcade","cas-neon","cas-felt");
+  pane.classList.add("cas-"+(UI.casStyle||"arcade"));
+  document.body.classList.toggle("cas-hide-tips",UI.casTips==="hide");
+  const defB=UI.casDefBet||"10";
+  ["slotBet","rAmt","bjBet"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el && [...el.options].some(o=>o.value===defB) && !el.dataset.touched)el.value=defB;
+  });
+}
+function buildCasinoSettings(){
+  const box=document.getElementById("setCasino");
+  if(!box)return;
+  box.replaceChildren();
+  CAS_LOOK.forEach(([key,label,opts])=>{
+    const wrap=document.createElement("label");
+    wrap.className="chk";
+    wrap.style.padding="4px 8px";
+    wrap.textContent=label+" ";
+    const s=document.createElement("select");
+    s.setAttribute("aria-label",label);
+    opts.forEach(([v,t])=>s.append(new Option(t,v)));
+    s.value=UI[key]||opts[0][0];
+    s.onchange=()=>{UI[key]=s.value;applyUI();syncCasPrefs();};
+    wrap.append(s);
+    box.append(wrap);
+  });
+}
+const _origApplyUI=applyUI;
+applyUI=function(){_origApplyUI();syncCasPrefs();};
+const _origBuildSettings=buildSettings;
+buildSettings=function(){_origBuildSettings();buildCasinoSettings();syncCasPrefs();};
+buildCasinoSettings();
+syncCasPrefs();
+document.getElementById("setReset").onclick=()=>{UI={};applyUI();buildSettings();buildCasinoSettings();syncCasPrefs();};
 applyUI();buildSettings();
 
 /* ================= Update & Time ================= */
@@ -1193,12 +1260,67 @@ function give(n, track) {
   else persistProfile();
   casRender();
 }
+let casShowAll = false;
+function applyGameVisibility(activeGame){
+  document.querySelectorAll(".game").forEach(g => {
+    if (casShowAll) g.classList.remove("hide");
+    else g.classList.toggle("hide", g.id !== "g-" + activeGame);
+  });
+}
 document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-game]").forEach(x => x.classList.remove("on")); b.classList.add("on");
-  document.querySelectorAll(".game").forEach(g => g.classList.add("hide"));
-  document.getElementById("g-" + b.dataset.game).classList.remove("hide");
+  casShowAll = false;
+  const va = document.getElementById("casViewAll");
+  if (va) va.classList.remove("on");
+  applyGameVisibility(b.dataset.game);
   if (b.dataset.game === "board") boardBuild();
 });
+document.getElementById("casViewAll").onclick = function(){
+  casShowAll = !casShowAll;
+  this.classList.toggle("on", casShowAll);
+  if (casShowAll) {
+    document.querySelectorAll(".game").forEach(g => g.classList.remove("hide"));
+  } else {
+    const cur = document.querySelector("[data-game].on")?.dataset.game || "slots";
+    applyGameVisibility(cur);
+  }
+};
+function readBet(selId, custId){
+  const sel = document.getElementById(selId);
+  const cust = document.getElementById(custId);
+  sel.dataset.touched = "1";
+  if (sel.value === "custom") {
+    const v = Math.floor(Number(cust.value));
+    if (!Number.isFinite(v) || v <= 0) { say("Enter a valid custom bet (1 or more)."); return null; }
+    return v;
+  }
+  return +sel.value;
+}
+function bindCustomToggle(selId, custId){
+  const sel = document.getElementById(selId), cust = document.getElementById(custId);
+  if (!sel || !cust) return;
+  sel.addEventListener("change", () => {
+    sel.dataset.touched = "1";
+    cust.hidden = sel.value !== "custom";
+    if (!cust.hidden) cust.focus();
+  });
+}
+bindCustomToggle("slotBet", "slotCustom");
+bindCustomToggle("rAmt", "rCustom");
+bindCustomToggle("bjBet", "bjCustom");
+function confirmBigBet(amt){
+  if ((UI.casWarn || "on") !== "on") return true;
+  if (amt < 500) return true;
+  return window.confirm(`Place a ${money(amt)} token bet?`);
+}
+const slotHist = [], rHist = [];
+function pushHist(arr, elId, text, cls){
+  arr.unshift({ text, cls });
+  if (arr.length > 6) arr.pop();
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = arr.map(x => `<span class="histChip ${x.cls || ""}">${x.text}</span>`).join("");
+}
 document.getElementById("casDaily").onclick = () => {
   if (!PROFILE) return;
   if (Date.now() - PROFILE.last < 864e5) { say("Already claimed today."); return; }
@@ -1264,26 +1386,32 @@ const pickSym=()=>{const t=SYM.reduce((a,s)=>a+s[2],0);let r=Math.random()*t;for
 let slotBusy=false;
 document.getElementById("slotSpin").onclick=()=>{
   if(slotBusy)return;
-  const bet=+document.getElementById("slotBet").value;
-  if(!take(bet))return;
-  slotBusy=true;say("");
+  const bet=readBet("slotBet","slotCustom");
+  if(!bet||!confirmBigBet(bet)||!take(bet))return;
+  slotBusy=true;
+  const spinBtn=document.getElementById("slotSpin");spinBtn.disabled=true;
+  say("");
   const out=document.getElementById("slotOut");out.textContent="";
   const reels=[0,1,2].map(i=>document.getElementById("r"+i));
+  const finishSlot=()=>{
+    const res=[pickSym(),pickSym(),pickSym()];
+    res.forEach((s,i)=>reels[i].textContent=s[0]);
+    let pay=0;
+    if(res[0][0]===res[1][0]&&res[1][0]===res[2][0])pay=bet*res[0][1];
+    else if(res[0][0]===res[1][0]||res[1][0]===res[2][0]||res[0][0]===res[2][0])pay=bet;
+    if(pay>0)give(pay);
+    const label=res.map(s=>s[0]).join("");
+    if(pay>bet){out.textContent=`WIN +${money(pay-bet)}`;pushHist(slotHist,"slotHist",`${label} +${money(pay-bet)}`,"win");}
+    else if(pay===bet){out.textContent="Stake back";pushHist(slotHist,"slotHist",`${label} push`,"");}
+    else{out.textContent="No match.";pushHist(slotHist,"slotHist",`${label} -${money(bet)}`,"lose");out.classList.add("cas-shake");setTimeout(()=>out.classList.remove("cas-shake"),300);}
+    slotBusy=false;spinBtn.disabled=false;
+  };
+  if((UI.casSpeed||"normal")==="fast"){finishSlot();return;}
   let f=0;
   const iv=setInterval(()=>{
     f++;
     reels.forEach((el,i)=>{if(f<12+i*8)el.textContent=pickSym()[0];});
-    if(f>=28){
-      clearInterval(iv);
-      const res=[pickSym(),pickSym(),pickSym()];
-      res.forEach((s,i)=>reels[i].textContent=s[0]);
-      let pay=0;
-      if(res[0][0]===res[1][0]&&res[1][0]===res[2][0])pay=bet*res[0][1];
-      else if(res[0][0]===res[1][0]||res[1][0]===res[2][0]||res[0][0]===res[2][0])pay=bet;
-      if(pay>0)give(pay);
-      out.textContent=pay>0?(pay>bet?`WIN +${money(pay-bet)}`:"Stake back"):"No match.";
-      slotBusy=false;
-    }
+    if(f>=28){clearInterval(iv);finishSlot();}
   },55);
 };
 /* roulette */
@@ -1291,20 +1419,18 @@ const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 let rBusy=false;
 document.getElementById("rSpin").onclick=()=>{
   if(rBusy)return;
-  const bet=+document.getElementById("rAmt").value,type=document.getElementById("rBet").value;
+  const bet=readBet("rAmt","rCustom"),type=document.getElementById("rBet").value;
+  if(!bet)return;
   const num=parseInt(document.getElementById("rNumIn").value,10);
   if(type==="num"&&!(num>=0&&num<=36)){say("Pick a number 0–36.");return;}
-  if(!take(bet))return;
+  if(!confirmBigBet(bet)||!take(bet))return;
   rBusy=true;
+  const btn=document.getElementById("rSpin");btn.disabled=true;
   const el=document.getElementById("rNum"),out=document.getElementById("rOut");
-  const iv=setInterval(()=>{
-    const n=Math.floor(Math.random()*37);
-    el.textContent=n;el.className="wheelNum "+(n===0?"grn":RED.has(n)?"red":"blk");
-  },60);
-  setTimeout(()=>{
-    clearInterval(iv);
+  const settleRoul=()=>{
     const s=Math.floor(Math.random()*37);
-    el.textContent=s;el.className="wheelNum "+(s===0?"grn":RED.has(s)?"red":"blk");
+    const colCls=s===0?"grn":RED.has(s)?"red":"blk";
+    el.textContent=s;el.className="wheelNum "+colCls;
     let win=false;
     if(type==="red")win=RED.has(s);
     else if(type==="black")win=s!==0&&!RED.has(s);
@@ -1316,10 +1442,23 @@ document.getElementById("rSpin").onclick=()=>{
     else if(type==="d2")win=s>=13&&s<=24;
     else if(type==="d3")win=s>=25&&s<=36;
     else win=s===num;
-    if(win){const pay=type==="num"?bet*36:type.startsWith("d")?bet*3:bet*2;give(pay);out.textContent=`${s} — WIN +${money(pay-bet)}`;}
-    else out.textContent=`${s} — lost ${money(bet)}`;
-    rBusy=false;
-  },1100);
+    if(win){
+      const pay=type==="num"?bet*36:type.startsWith("d")?bet*3:bet*2;
+      give(pay);
+      out.textContent=`${s} — WIN +${money(pay-bet)}`;
+      pushHist(rHist,"rHist",`#${s} +${money(pay-bet)}`,"win");
+    }else{
+      out.textContent=`${s} — lost ${money(bet)}`;
+      pushHist(rHist,"rHist",`#${s} -${money(bet)}`,"lose");
+    }
+    rBusy=false;btn.disabled=false;
+  };
+  if((UI.casSpeed||"normal")==="fast"){settleRoul();return;}
+  const iv=setInterval(()=>{
+    const n=Math.floor(Math.random()*37);
+    el.textContent=n;el.className="wheelNum "+(n===0?"grn":RED.has(n)?"red":"blk");
+  },60);
+  setTimeout(()=>{clearInterval(iv);settleRoul();},1100);
 };
 /* blackjack */
 const SUITS=[["♠","s"],["♥","h"],["♦","d"],["♣","c"]];
@@ -1329,15 +1468,27 @@ const cardHTML=c=>`<div class="cf${c.k==="h"||c.k==="d"?" red":""}">${c.r}<span>
 const bjVal=cs=>{let t=0,a=0;cs.forEach(c=>{if(c.r==="A"){a++;t+=11;}else t+=["J","Q","K","10"].includes(c.r)?10:+c.r;});while(t>21&&a){t-=10;a--;}return t;};
 let bj={on:false,deck:[],p:[],d:[],bet:0};
 const bjOut=document.getElementById("bjOut");
+function syncBjBtns(){
+  document.getElementById("bjDeal").disabled=bj.on;
+  document.getElementById("bjHit").disabled=!bj.on;
+  document.getElementById("bjStand").disabled=!bj.on;
+  document.getElementById("bjDouble").disabled=!bj.on||bj.p.length!==2;
+}
 function bjDraw(){
   document.getElementById("pHand").innerHTML=bj.p.map(cardHTML).join("");
   document.getElementById("dHand").innerHTML=bj.d.map((c,i)=>bj.on&&i===1?'<div class="cf back">?</div>':cardHTML(c)).join("");
+  document.getElementById("pScore").textContent=bj.p.length?`Total: ${bjVal(bj.p)}`:"—";
+  if(!bj.p.length)document.getElementById("dScore").textContent="—";
+  else if(bj.on)document.getElementById("dScore").textContent=`Showing: ${bjVal([bj.d[0]])}`;
+  else document.getElementById("dScore").textContent=`Total: ${bjVal(bj.d)}`;
+  syncBjBtns();
 }
-function bjEnd(m){bj.on=false;bjOut.textContent=m;}
+function bjEnd(m){bj.on=false;bjDraw();bjOut.textContent=m;}
+syncBjBtns();
 document.getElementById("bjDeal").onclick=()=>{
   if(bj.on)return;
-  const bet=+document.getElementById("bjBet").value;
-  if(!take(bet))return;
+  const bet=readBet("bjBet","bjCustom");
+  if(!bet||!confirmBigBet(bet)||!take(bet))return;
   bj={on:true,deck:newDeck(),p:[],d:[],bet};
   bj.p.push(bj.deck.pop(),bj.deck.pop());bj.d.push(bj.deck.pop(),bj.deck.pop());
   bjDraw();bjOut.textContent="";
@@ -1387,12 +1538,31 @@ const cmp=(a,b)=>{for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0
 const NAMES=["High card","Pair","Two pair","Three of a kind","Straight","Flush","Full house","Four of a kind","Straight flush"];
 let pk={on:false,you:[],b0:[],b1:[],sel:new Set()};
 const pkOut=document.getElementById("pkOut");
-function pkDraw(){
+function syncPkBtns(){
+  document.getElementById("pkDeal").disabled=pk.on;
+  document.getElementById("pkDraw").disabled=!pk.on;
+}
+function pkDraw(reveal){
   const fill=(id,cs,sel)=>{
-    document.getElementById(id).innerHTML=cs.map((c,i)=>`<div class="cf${c.k==="h"||c.k==="d"?" red":""}${sel&&pk.sel.has(i)?" sel":""}" data-i="${i}">${c.r}<span>${c.s}</span></div>`).join("");
+    document.getElementById(id).innerHTML=cs.map((c,i)=>{
+      const isDisc=sel&&pk.sel.has(i);
+      return `<div class="cf${c.k==="h"||c.k==="d"?" red":""}${isDisc?" disc":""}" data-i="${i}"><span>${c.r}${c.s}${isDisc?'<span class="discTag">DROP</span>':""}</span></div>`;
+    }).join("");
   };
   fill("pkYou",pk.you,true);fill("bk0",pk.b0,false);fill("bk1",pk.b1,false);
+  if(pk.you.length){
+    document.getElementById("pkYouLabel").textContent=pk.on?`Selected ${pk.sel.size} to drop · ${NAMES[handScore(pk.you)[0]]}`:`${NAMES[handScore(pk.you)[0]]}`;
+  }
+  if(reveal&&pk.b0.length&&pk.b1.length){
+    document.getElementById("bk0Label").textContent=NAMES[handScore(pk.b0)[0]];
+    document.getElementById("bk1Label").textContent=NAMES[handScore(pk.b1)[0]];
+  }else if(pk.on){
+    document.getElementById("bk0Label").textContent="Hidden";
+    document.getElementById("bk1Label").textContent="Hidden";
+  }
+  syncPkBtns();
 }
+syncPkBtns();
 function botDiscard(cs){
   const cnt={};cs.forEach(c=>cnt[c.r]=(cnt[c.r]||0)+1);
   return cs.map((c,i)=>cnt[c.r]===1?i:-1).filter(i=>i>=0).slice(0,3);
@@ -1402,13 +1572,13 @@ document.getElementById("pkDeal").onclick=()=>{
   if(!take(50))return;
   const d=newDeck();
   pk={on:true,you:d.splice(0,5),b0:d.splice(0,5),b1:d.splice(0,5),sel:new Set()};
-  pkDraw();pkOut.textContent="Click cards to discard, then Draw.";
+  pkDraw(false);pkOut.textContent="Click cards to discard, then Draw.";
 };
 document.getElementById("pkYou").onclick=e=>{
   const el=e.target.closest(".cf");if(!el||!pk.on)return;
   const i=+el.dataset.i;
   pk.sel.has(i)?pk.sel.delete(i):pk.sel.add(i);
-  pkDraw();
+  pkDraw(false);
 };
 document.getElementById("pkDraw").onclick=()=>{
   if(!pk.on)return;
@@ -1416,7 +1586,7 @@ document.getElementById("pkDraw").onclick=()=>{
   pk.sel.forEach(i=>pk.you[i]=d.pop());
   botDiscard(pk.b0).forEach(i=>pk.b0[i]=d.pop());
   botDiscard(pk.b1).forEach(i=>pk.b1[i]=d.pop());
-  pk.sel=new Set();pk.on=false;pkDraw();
+  pk.sel=new Set();pk.on=false;pkDraw(true);
   const sY=handScore(pk.you),s0=handScore(pk.b0),s1=handScore(pk.b1);
   const best=[["You",sY],["Bot Rook",s0],["Bot Vex",s1]].sort((a,b)=>cmp(b[1],a[1]));
   if(cmp(best[0][1],best[1][1])===0){give(50);pkOut.textContent=`Split pot — ${NAMES[sY[0]]} ties.`;return;}

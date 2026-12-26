@@ -339,7 +339,7 @@ body.cas-hide-tips #p-casino .card > p.muted{display:none}
           <button class="act" id="casDaily">Claim 1,000</button>
           <button class="act" id="casBail">Bailout</button>
         </div>
-        <p class="muted" style="margin-top:8px">Fake money, real waste of time. 1,000 tokens every 24 hours. The bailout drops 50 if you fall under 10.</p>
+        <p class="muted" style="margin-top:8px">Fake money, real waste of time. 1,000 tokens every hour. The bailout drops 50 if you fall under 10.</p>
         <p id="casMsg" class="muted"></p>
       </div>
       <div class="subnav">
@@ -1059,14 +1059,34 @@ let acctMode = "login";
 let CURRENT_USER = null; // { id, username }
 let PROFILE = null;      // row from public.profiles
 
+function balBackupKey(id) { return "tsr_bal_" + id; }
+function readBalBackup(id) {
+  try {
+    const raw = localStorage.getItem(balBackupKey(id));
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    return typeof p === "object" && p ? p : null;
+  } catch (e) { return null; }
+}
+function writeBalBackup(prof) {
+  if (!prof || !prof.id) return;
+  try {
+    localStorage.setItem(balBackupKey(prof.id), JSON.stringify({
+      bal: Number.isFinite(Number(prof.bal)) ? Math.max(0, Math.trunc(Number(prof.bal))) : 1000,
+      last: Number.isFinite(Number(prof.last)) ? Math.trunc(Number(prof.last)) : 0,
+      bail: Number.isFinite(Number(prof.bail)) ? Math.trunc(Number(prof.bail)) : 0
+    }));
+  } catch (e) {}
+}
 function blankProfile(id, username) {
   const k = periodKeys();
+  const bk = readBalBackup(id);
   return {
     id,
     username,
-    bal: 1000,
-    last: 0,
-    bail: 0,
+    bal: bk && typeof bk.bal === "number" ? bk.bal : 1000,
+    last: bk && typeof bk.last === "number" ? bk.last : 0,
+    bail: bk && typeof bk.bail === "number" ? bk.bail : 0,
     profit_daily: 0,
     profit_weekly: 0,
     profit_yearly: 0,
@@ -1110,12 +1130,19 @@ const toSynthEmail = u => `${u.toLowerCase().replace(/[^a-z0-9]/g, "")}@tsrvalue
 
 async function ensureProfile(user, fallbackUsername) {
   const cleanName = fallbackUsername || user.user_metadata?.username || user.email.split("@")[0];
+  const bk = readBalBackup(user.id);
   let { data, error } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (error) throw error;
   if (!data) {
+    const initBal = bk && typeof bk.bal === "number" ? bk.bal : 1000;
+    const initLast = bk && typeof bk.last === "number" ? bk.last : 0;
+    const initBail = bk && typeof bk.bail === "number" ? bk.bail : 0;
     const row = {
       id: user.id,
       username: cleanName,
+      bal: initBal,
+      last: initLast,
+      bail: initBail,
       profit_daily: 0,
       profit_weekly: 0,
       profit_yearly: 0,
@@ -1123,30 +1150,73 @@ async function ensureProfile(user, fallbackUsername) {
       updated_at: new Date().toISOString()
     };
     const ins = await sb.from("profiles").upsert(row, { onConflict: "id" }).select().single();
-    if (ins.error) throw ins.error;
-    data = ins.data;
+    if (ins.error) {
+      // Fallback if the profiles table in Supabase does not yet have bal/last/bail columns
+      const fallbackRow = {
+        id: user.id,
+        username: cleanName,
+        profit_daily: 0,
+        profit_weekly: 0,
+        profit_yearly: 0,
+        profit_lifetime: 0,
+        updated_at: new Date().toISOString()
+      };
+      const fbIns = await sb.from("profiles").upsert(fallbackRow, { onConflict: "id" }).select().single();
+      if (fbIns.error) throw fbIns.error;
+      data = fbIns.data;
+    } else {
+      data = ins.data;
+    }
   }
   const k = periodKeys();
-  PROFILE = Object.assign(blankProfile(user.id, data.username || cleanName), data, {
+  const baseProf = blankProfile(user.id, data.username || cleanName);
+  const dbBal = (data.bal !== undefined && data.bal !== null) ? Math.max(0, Math.trunc(Number(data.bal))) : baseProf.bal;
+  const dbLast = (data.last !== undefined && data.last !== null) ? Math.trunc(Number(data.last)) : baseProf.last;
+  const dbBail = (data.bail !== undefined && data.bail !== null) ? Math.trunc(Number(data.bail)) : baseProf.bail;
+  PROFILE = Object.assign(baseProf, data, {
+    bal: dbBal,
+    last: dbLast,
+    bail: dbBail,
     pk_d: k.d,
     pk_w: k.w,
     pk_y: k.y
   });
+  writeBalBackup(PROFILE);
 }
 
 async function persistProfile() {
-  if (!sb || !CURRENT_USER || !PROFILE) return;
-  const payload = {
+  if (!CURRENT_USER || !PROFILE) return;
+  PROFILE.bal = Math.max(0, Math.trunc(Number(PROFILE.bal) || 0));
+  PROFILE.last = Math.trunc(Number(PROFILE.last) || 0);
+  PROFILE.bail = Math.trunc(Number(PROFILE.bail) || 0);
+  writeBalBackup(PROFILE);
+  if (!sb) return;
+  const fullPayload = {
     id: CURRENT_USER.id,
     username: CURRENT_USER.username,
+    bal: PROFILE.bal,
+    last: PROFILE.last,
+    bail: PROFILE.bail,
     profit_daily: Math.trunc(PROFILE.profit_daily || 0),
     profit_weekly: Math.trunc(PROFILE.profit_weekly || 0),
     profit_yearly: Math.trunc(PROFILE.profit_yearly || 0),
     profit_lifetime: Math.trunc(PROFILE.profit_lifetime || 0),
     updated_at: new Date().toISOString()
   };
-  const { error } = await sb.from("profiles").upsert(payload, { onConflict: "id" });
-  if (error) say("Sync error: " + error.message);
+  let { error } = await sb.from("profiles").upsert(fullPayload, { onConflict: "id" });
+  if (error) {
+    const slimPayload = {
+      id: CURRENT_USER.id,
+      username: CURRENT_USER.username,
+      profit_daily: Math.trunc(PROFILE.profit_daily || 0),
+      profit_weekly: Math.trunc(PROFILE.profit_weekly || 0),
+      profit_yearly: Math.trunc(PROFILE.profit_yearly || 0),
+      profit_lifetime: Math.trunc(PROFILE.profit_lifetime || 0),
+      updated_at: new Date().toISOString()
+    };
+    const fb = await sb.from("profiles").upsert(slimPayload, { onConflict: "id" });
+    if (fb.error) say("Sync error: " + fb.error.message);
+  }
 }
 
 acctGo.onclick = async () => {
@@ -1321,9 +1391,20 @@ function pushHist(arr, elId, text, cls){
   if (!el) return;
   el.innerHTML = arr.map(x => `<span class="histChip ${x.cls || ""}">${x.text}</span>`).join("");
 }
+const CLAIM_COOLDOWN_MS = 36e5; // 1 hour
+function fmtCooldown(ms) {
+  const sec = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${pad(m)}:${pad(s)}`;
+}
 document.getElementById("casDaily").onclick = () => {
   if (!PROFILE) return;
-  if (Date.now() - PROFILE.last < 864e5) { say("Already claimed today."); return; }
+  const elapsed = Date.now() - (PROFILE.last || 0);
+  if (elapsed < CLAIM_COOLDOWN_MS) {
+    say(`Claim available in ${fmtCooldown(CLAIM_COOLDOWN_MS - elapsed)}.`);
+    return;
+  }
   PROFILE.last = Date.now();
   give(1000, false);
   say("+1,000 tokens.");
@@ -1338,9 +1419,9 @@ document.getElementById("casBail").onclick = () => {
 };
 function casinoTick() {
   if (!PROFILE) return;
-  const left = Math.max(0, 864e5 - (Date.now() - PROFILE.last));
+  const left = Math.max(0, CLAIM_COOLDOWN_MS - (Date.now() - (PROFILE.last || 0)));
   const b = document.getElementById("casDaily");
-  b.textContent = left > 0 ? "Claim in " + weekStr(Math.ceil(left / 1000)) : "Claim 1,000";
+  b.textContent = left > 0 ? "Claim in " + fmtCooldown(left) : "Claim 1,000";
   b.style.opacity = left > 0 ? .6 : 1;
 }
 

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tap Simulator: Reborn — value index</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#0d0f12;--fg:#e8eaed;--muted:#9aa0a6;--line:#26292e;--card:#14171b;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#3b82f6;--grey:#9ca3af}
 @media(prefers-color-scheme:light){:root{--bg:#fff;--fg:#15181c;--muted:#5f6368;--line:#e3e5e8;--card:#fafbfc}}
@@ -57,6 +58,9 @@ code{font-family:ui-monospace,monospace;font-size:11px;border:1px solid var(--li
 .lineTop{display:flex;gap:5px}
 .lineTop select:first-child{flex:1}
 .lineTop select{width:auto}
+.wk{display:flex;gap:5px}
+.wk[hidden]{display:none}
+.wk input{flex:1;min-width:0;font-size:11.5px;padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-family:inherit}
 .lineVal{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
 .rm{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;width:24px;cursor:pointer;flex:none}
 .tot{font-size:13px;font-weight:600;margin-top:8px;font-variant-numeric:tabular-nums}
@@ -65,6 +69,90 @@ code{font-family:ui-monospace,monospace;font-size:11px;border:1px solid var(--li
 .warn{border:1px solid var(--amber);background:rgba(245,158,11,.1);color:var(--amber);border-radius:8px;padding:9px 11px;font-size:12px;margin-top:8px}
 button.act{padding:6px 12px;font-size:12px;border:1px solid var(--fg);border-radius:6px;background:var(--fg);color:var(--bg);cursor:pointer;font-family:inherit;font-weight:600}
 @media(max-width:640px){#stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+/* game theme */
+:root{--bg:#fff;--fg:#1d2150;--muted:#565c8c;--line:#c9d3f5;--card:#f1f6ff;--green:#0f8a3c;--red:#d92644;--amber:#b85c00;--blue:#1466e0;--grey:#6b7194;--ink:#232a63;color-scheme:light}
+body{font-family:Fredoka,ui-rounded,"Trebuchet MS",system-ui,sans-serif;background:linear-gradient(#3fb4ff,#9fe3ff 55%,#8ee36b) fixed}
+header{border:0;max-width:1100px}
+h1{font-size:28px;font-weight:700;color:#ffe14a;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
+h1::before{content:"👆 ";}
+.top .sub,.live{display:inline-block;background:#fff;border-radius:20px;padding:2px 10px;color:var(--ink);font-weight:500}
+.top .sub{margin-top:10px}
+.live{display:flex}
+main{background:#fff;border:4px solid var(--ink);border-radius:20px;box-shadow:0 7px 0 var(--ink);padding:18px;margin:0 16px 40px;max-width:1068px}
+.stat{border:3px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink);color:#fff;background:#8b5cf6;text-align:center}
+.stat span{color:#fff;font-size:11.5px}.stat b{font-size:22px}
+.stat:nth-child(1){background:#2f86f6}.stat:nth-child(2){background:#1fae4f}.stat:nth-child(3){background:#f97316}.stat:nth-child(4){background:#e0355f}
+.tb,button.act,.add,.rm{border:3px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink);background:#fff;color:var(--ink);font-weight:600;font-family:inherit}
+.tb{font-size:14px;padding:6px 16px}
+.tb.on{background:#ffd21f;border-color:var(--ink);color:var(--ink);transform:translateY(2px);box-shadow:0 2px 0 var(--ink)}
+button.act,.add{background:#35d05a;color:var(--ink);border-style:solid;font-size:13px}
+.rm{background:#ff5a6e;color:#fff;width:30px}
+.filters input,.filters select,.chk,.line select,.wk input{border:2px solid var(--line);border-radius:10px;background:#fff}
+th{background:#2f86f6;color:#fff;border:0;padding:9px 8px}
+td{padding:9px 8px}
+tbody tr:nth-child(even){background:var(--card)}
+tbody tr:hover{background:#fff5bf}
+.tier{font-weight:600;border:0;color:#fff;background:#6b7194;white-space:nowrap;padding:2px 8px;border-radius:8px}
+.t-secret-i{background:#c026a3}.t-secret-ii{background:#7c3aed}.t-secret-iii{background:#d92644}.t-secret-x{background:var(--ink);color:#ffe14a}
+.t-godly{background:#ffc21a;color:var(--ink)}.t-leaderboard{background:#0d7d74}.t-release{background:#1466e0}
+.card,.side,#verdict{border:3px solid var(--ink);border-radius:16px}
+.side{background:#e6f1ff}.side+.side{background:#e8fbe9}
+.side h3{font-size:17px}
+.tot{font-size:17px}
+.lineVal{font-size:12px;color:var(--ink);font-weight:500}
+@media(max-width:640px){.top{flex-direction:column-reverse}main{margin:0 8px 30px;padding:12px}h1{font-size:22px}}
+/* tier colors: outlined lettering like the game */
+.tier.t-secret-i,.tier.t-secret-ii,.tier.t-secret-iii,.tier.t-secret-x{background:none;padding:0;font-size:14px;font-weight:700;paint-order:stroke fill;-webkit-text-stroke:4px #000}
+.tier.t-secret-i{color:#fff;-webkit-text-stroke-color:#d40f2c}
+.tier.t-secret-ii{color:#a3a7b3}
+.tier.t-secret-iii{color:#7e2fe0}
+.tier.t-secret-x{color:#fff;-webkit-text-stroke-color:#f57c00}
+/* creator + profile */
+.who{display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 12px;padding:6px 14px 6px 8px;border:3px solid var(--ink);border-radius:16px;background:#14123a;box-shadow:0 4px 0 var(--ink);color:#fff;font:inherit;text-align:left}
+.who:hover{transform:translateY(-1px)}
+.who .ncat{width:46px;height:38px;filter:drop-shadow(0 0 4px #22e4ff)}
+.who small{display:block;font-size:11px;color:#cdd3ff}
+.pname{position:relative;display:inline-block;font-weight:700;color:transparent}
+/* two layers: dark outline behind, shining letters on top */
+.pname::before,.pname::after{content:attr(data-n);position:absolute;inset:0}
+.pname::before{color:#140a2e;-webkit-text-stroke:.22em #140a2e}
+.pname::after{background:linear-gradient(115deg,#b57bff 0 40%,#ffe14a 46% 54%,#9b55f5 60% 100%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;animation:shine 2.6s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:-50% 0}}
+#profile{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;color:#fff;background:radial-gradient(circle,#ff7a70,#e2463f)}
+#profile[hidden]{display:none}
+#profile .pname{font-size:clamp(32px,10vw,96px)}
+#profile .ncat{width:min(240px,60vw);filter:drop-shadow(0 0 10px #fff);animation:bob 2s ease-in-out infinite}
+#profile p{margin:0;background:#14123a;border-radius:20px;padding:4px 14px;font-weight:600}
+@keyframes bob{50%{transform:translateY(-12px) rotate(3deg)}}
+footer{max-width:1068px;margin:0 16px 30px;padding:12px;text-align:center;color:#fff;background:var(--ink);border-radius:16px;font-size:13px}
+@media(prefers-reduced-motion:reduce){.pname::after,#profile .ncat{animation:none}}
+.whoRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.whoRow .who{margin:0}
+.whoRow .more{background:#ffd21f;font-size:14px;padding:9px 16px}
+.hint{font-weight:700;font-size:15px;color:var(--ink);background:#fff;border-radius:14px;padding:2px 10px;animation:nudge 1s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateX(-6px)}}
+@media(prefers-reduced-motion:reduce){.hint{animation:none}}
+.b-evo{color:#6d28d9;border-color:#6d28d9;background:#f1e8ff}
+.line select.evo[hidden]{display:none}
+/* settings */
+body.bg-sunset{background:linear-gradient(#7b4dff,#ff6fa5 50%,#ffb24a) fixed}
+body.bg-night{background:linear-gradient(#0b1030,#1d2a6b 60%,#124a43) fixed}
+body.bg-candy{background:linear-gradient(#ff8fd0,#c9a6ff 50%,#8fe8ff) fixed}
+body.dark{--fg:#eef0ff;--muted:#aab0d8;--line:#3a417a;--card:#202552;--bg:#14183a;--green:#4ade80;--red:#ff6b82;--amber:#fbbf24;--blue:#6ab0ff;color-scheme:dark}
+body.dark main{background:#171b40}
+body.dark .filters input,body.dark .filters select,body.dark .chk,body.dark .line select,body.dark .wk input{background:#10142f;color:var(--fg)}
+body.dark .side,body.dark .side+.side{background:#202552}
+body.dark tbody tr:hover{background:#343b7a}
+body.dark .lineVal{color:var(--fg)}
+body.dark .b-evo{background:#2c1d5c;color:#cbb2ff;border-color:#cbb2ff}
+body.compact td{padding:4px 8px}
+body.big main{zoom:1.15}
+body.still *{animation:none!important}
+.setRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.setRow .demo{width:110px}
+.setRow label{display:flex;align-items:center;gap:4px;font-size:12px}
+.setRow input[type=color]{width:34px;height:28px;border:0;padding:0;background:none;cursor:pointer}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--fg);cursor:pointer;padding:0}
 </style>
 </head>
 <body>
@@ -75,11 +163,15 @@ button.act{padding:6px 12px;font-size:12px;border:1px solid var(--fg);border-rad
     <div class="live"><span id="dot"></span><span id="stamp">—</span></div>
   </div>
   <div id="stats"></div>
+  <div class="whoRow"><button class="who" id="whoBtn" type="button"><svg class="ncat" viewBox="0 0 120 100" aria-hidden="true"><g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path stroke="#22e4ff" d="M25 45 L22 12 L43 28 Q60 22 77 28 L98 12 L95 45 Q108 88 60 90 Q12 88 25 45Z"/><path stroke="#ff4fd8" d="M43 52v8M77 52v8M53 69q7 8 7 0q0 8 7 0"/><path stroke="#ffe14a" d="M6 60l24 4M8 76l24-4M114 60l-24 4M112 76l-24-4"/></g></svg><span><small>Created by (tap for profile)</small><span class="pname" data-n="RyanNotBrians" style="font-size:20px">RyanNotBrians</span></span></button>
+<button class="act more" type="button" onclick="this.textContent=this.textContent.startsWith('✨')?'🚀 More to come!':'✨ Updated daily'">✨ Updated daily</button><span class="hint" aria-hidden="true">⬅ click</span></div>
   <nav>
     <button class="tb on" data-tab="index">Index</button>
     <button class="tb" data-tab="calc">W / F / L</button>
+    <button class="tb" data-tab="lb">Leaderboard</button>
     <button class="tb" data-tab="gems">Undervalued</button>
     <button class="tb" data-tab="audit">Audit</button>
+    <button class="tb" data-tab="settings">⚙ Settings</button>
   </nav>
 </header>
 <main>
@@ -90,6 +182,7 @@ button.act{padding:6px 12px;font-size:12px;border:1px solid var(--fg);border-rad
       <select id="fStat"><option value="">All status</option></select>
       <select id="fDem"><option value="">All demand</option></select>
       <select id="fBadge"><option value="">All badges</option><option value="needs">Needs Data</option><option value="disputed">Disputed Odds</option><option value="estimated">Estimated</option><option value="clean">Clean</option></select>
+      <select id="fPow" aria-label="Evolved power"><option value="">All powers</option><option value="any">Any evolved</option></select>
       <input id="fEx" type="number" min="0" placeholder="Max exists">
       <label class="chk"><input type="checkbox" id="lowOnly"> Under 5 exist</label>
     </div>
@@ -101,11 +194,26 @@ button.act{padding:6px 12px;font-size:12px;border:1px solid var(--fg);border-rad
   </section>
   <section id="p-calc" class="pane hide">
     <p class="muted">Multipliers apply multiplicatively, then each line rounds up. Unpriced pets are excluded from the picker.</p>
+    <p class="muted">Time Keeper and Riftshard week bonus: Week 1 +50%, Week 2 +30%, Week 3 +25%, then 25% × (current week − week) ÷ (current week − 3), down to 0% on the current week. Older weeks gain as new weeks release. Serial/Rank #1 adds 350 tokens.</p>
     <div class="grid2">
       <div class="side"><h3>You give</h3><div id="sideA"></div><div class="tot" id="totA"></div><button class="add" data-side="A">+ add pet</button></div>
       <div class="side"><h3>You get</h3><div id="sideB"></div><div class="tot" id="totB"></div><button class="add" data-side="B">+ add pet</button></div>
     </div>
     <div id="verdict"></div><div id="liqWarn"></div>
+  </section>
+  <section id="p-lb" class="pane hide">
+    <p class="muted">Price one leaderboard copy. The serial number is required; the week is optional. Week and #1 bonuses change the price for Time Keeper and Riftshard only.</p>
+    <div class="side" style="margin-bottom:12px"><h3>Price a leaderboard pet</h3>
+      <div class="filters">
+        <select id="lbPet" aria-label="Leaderboard pet"></select>
+        <select id="lbVar" aria-label="Variant"></select>
+        <select id="lbMut" aria-label="Mutation"></select>
+        <input id="lbSerial" type="number" min="1" step="1" required placeholder="Serial # (required)" aria-label="Serial number">
+        <input id="lbWeek" type="number" min="1" step="1" placeholder="Week # (optional)" aria-label="Weekly leaderboard">
+      </div>
+      <div class="tot" id="lbOut" aria-live="polite"></div>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Pet</th><th class="r">Base value</th><th class="r">Exists</th><th>Demand</th></tr></thead><tbody id="lbRows"></tbody></table></div>
   </section>
   <section id="p-gems" class="pane hide">
     <p class="muted">Residual = price percentile minus scarcity percentile. Negative means cheap for how few copies exist. Unpriced excluded.</p>
@@ -129,8 +237,44 @@ button.act{padding:6px 12px;font-size:12px;border:1px solid var(--fg);border-rad
       <p class="muted">Seeded from published sources, not trade-derived.</p>
     </div>
   </section>
+  <section id="p-settings" class="pane hide">
+    <div class="card"><h3>Look</h3><div class="filters" id="setLook"></div></div>
+    <div class="card"><h3>Tier colors</h3><p class="muted">Tap a swatch, or use the color boxes for any color.</p><div id="setTiers"></div></div>
+    <button class="act" id="setReset" type="button">Reset to default</button>
+    <p class="muted">Settings are saved in this browser only.</p>
+  </section>
 </main>
+<footer>Created by RyanNotBrians (Dfw_Crypt0) with the help of AI research and AI technology.</footer>
+<div id="profile" role="dialog" aria-modal="true" aria-label="Creator profile" hidden><svg class="ncat" viewBox="0 0 120 100" aria-hidden="true"><g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path stroke="#22e4ff" d="M25 45 L22 12 L43 28 Q60 22 77 28 L98 12 L95 45 Q108 88 60 90 Q12 88 25 45Z"/><path stroke="#ff4fd8" d="M43 52v8M77 52v8M53 69q7 8 7 0q0 8 7 0"/><path stroke="#ffe14a" d="M6 60l24 4M8 76l24-4M114 60l-24 4M112 76l-24-4"/></g></svg>
+  <div class="pname" data-n="RyanNotBrians">RyanNotBrians</div>
+  <p>Username: Dfw_Crypt0</p>
+  <p>Creator of this value index</p>
+  <button class="act" id="profClose" type="button">Close</button>
+</div>
 <script>
+// Latest leaderboard week. Raise this by 1 each time a new week releases.
+const CURRENT_WEEK=10;
+const WEEK_PETS=["Time Keeper","Riftshard"];
+const SERIAL1_BONUS=350;
+// Your prices for specific variant/mutation combos ("Variant|Mutation"). These override the standard multipliers.
+// Evolved pets: [pet it evolves from, power compared with that pet]
+const EVO={
+  "Sweet Peppermint Wyrm":["Peppermint Wyrm",1.25],"Sour Peppermint Wyrm":["Peppermint Wyrm",1.6],"Secret Peppermint Wyrm":["Peppermint Wyrm",2.5],
+  "Blood Holly Guardian":["Black Holly Guardian",1.25],"White Holly Guardian Evo":["Black Holly Guardian",1.6],"Secret Holly Guardian":["Black Holly Guardian",2.5],
+  "Snow-Capped Evergreen Colossus":["Evergreen Colossus",1.25],"Overcharged Evergreen Colossus":["Evergreen Colossus",1.6],
+  "Void Absolute Zero":["Absolute Zero",1.25],"Meltdown Absolute Zero (Evolved)":["Absolute Zero",1.6],
+  "Supernova Northern Star":["Northern Star",1.3],"Awakened Wreath Warden":["Wreath Warden",1.3],
+  "Operating System Evo":["Operating System",3.25],"Operating System Evo 2":["Operating System",9.5],"Operating System OBLITERATED":["Operating System",22.5]
+};
+const evoTag=p=>EVO[p.name]?` <span class="badge b-evo">Evolved ${EVO[p.name][1]}x</span>`:"";
+const QUOTES={
+  "Sand Sovereign":{"Rainbow|None":1350},
+  "King Shroomie":{"Diamond|Cursed":1100},
+  "Nevermore":{"Diamond|Cursed":52500},
+  "Deadeye":{"Rainbow|None":700},
+  "Capachula":{"Rainbow|None":2500},
+  "Tuskbreaker":{"Golden|None":250,"Rainbow|Electric":2500}
+};
 const RAW=`Headless Horseman|Secret II|Halloween Egg|1 in 1,000|Event|18|107500|High|Stable|2|1|105K game.guide vs 110K VVX
 The Flying Dutchman|Secret II|Pirate event egg|unpublished|Event|16|102500|Low|Rising|2|0|110K vs 95K
 Bloodborne Ruler|Secret X|Pirate event|unpublished|Event|25|78750|Medium|Rising|2|0|90K vs 67.5K
@@ -230,7 +374,58 @@ Witch Beast|Secret I|Fusion (inactive)|unknown|Unobtainable|3||Low|Stable|0|0|fu
 Black Holly Guardian|Secret III|Christmas event|unknown|Event|3||Unrated|Hyped|0|0|3 copies no quote
 Glitch Cat|Secret X|Event|unknown|Event|2||Unrated|Hyped|0|0|2 copies no quote
 Blood Holly Guardian|Secret III|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|1 copy globally
-Origin Fossil|Secret III|Unknown|unknown|Unknown|||Unrated|Stable|0|1|acquisition unconfirmed`;
+Origin Fossil|Secret III|Unknown|unknown|Unknown|||Unrated|Stable|0|1|acquisition unconfirmed
+Nutcracker King|Secret X|Christmas event|unknown|Event|2|35000|Unrated|Hyped|0|0|user est 30K-40K; 1.5T base; Demand.gg N/A
+Holly Guardian|Secret III|Christmas event|unknown|Event||7500|Medium|Hyped|0|0|user est 7K-8K; base
+White Holly Guardian Evo|Secret III|Christmas event|unknown|Event||9500|Medium|Hyped|0|0|user est 9K-10K; 1.6x evolved power
+Sour Peppermint Wyrm|Secret III|Christmas event|unknown|Event|1|7000|Unrated|Hyped|0|0|user est 6.5K-7.5K; 1.6x evolved; 3.84T base; Demand.gg N/A
+Secret Peppermint Wyrm|Secret III|Christmas event|unknown|Event|14|7000|Unrated|Hyped|0|0|user est 7000; 2.5x power; 14 exist tracked
+Sweet Peppermint Wyrm|Secret III|Christmas event|unknown|Event|52|3250|Unrated|Hyped|0|0|user est 3K-3.5K; 1.25x evolved power; Demand.gg N/A
+Eternal Egg|Leaderboard|Leaderboard reward|dash|Leaderboard|280|4000|Medium|Stable|2|0|user est 4K; Demand.gg 5.5K / VVX 6.5K
+Tuskbreaker|Secret I|Fishing|unknown|Event||63|Unrated|Hyped|0|0|base worked out from your Golden quote (250 / 4)
+Sleigh Bell|Secret I|Sleigh Egg|1 in 1,000,000|Event||50|Unrated|Stable|0|0|user est 50 (base)
+Crimson Manta|Secret I|Ice fishing|unknown|Event||100|Unrated|Stable|0|0|user est 100
+Capachula|Secret II|unknown|unknown|Event||84|Unrated|Hyped|0|0|base worked out from your Rainbow quote (2500 / 30)
+Absolute Zero|Secret II|Bauble Egg|1 in 5,000,000|Event||250|Unrated|Stable|0|0|user est 250 (base)
+Meltdown Absolute Zero (Evolved)|Secret II|unknown|unknown|Event||1800|Unrated|Stable|0|0|user est 1.8K; 1.6x evolved power
+Overcharged Evergreen Colossus|Secret II|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|1-of-1 Cursed; 1.6x evolved; 44T output; Demand.gg N/A
+Snow-Capped Evergreen Colossus|Secret II|Christmas event|unknown|Event|||Unrated|Hyped|0|0|user est ~1.25x power; value TBD/O/C; Demand.gg N/A
+Sunken Santa|Secret X|Fishing|unknown|Event||7500|Unrated|Hyped|0|0|user est 7500; 1.5T base
+Secret Holly Guardian|Secret III|Christmas event|unknown|Event|1|7000|Unrated|Hyped|0|0|user est 7000; 1 copy tracked
+Northern Star|Secret I|Elf Egg|1 in 1,000,000|Event|49|90|Unrated|Stable|0|0|user est 90
+Supernova Northern Star|Secret I|Christmas event|unknown|Event|0|140|Unrated|Stable|0|0|user est 140; 1.3x evolved power from Northern Star
+Awakened Wreath Warden|Secret I|Christmas event|unknown|Event|||Unrated|Hyped|0|0|evolved Wreath Warden
+Krampus|Secret X|Christmas event|unknown|Event||16000|Unrated|Hyped|0|0|user est 16000
+Gingerbread Neon Cat|Secret X|Gingerbread Egg (399 Robux)|1 in 1,000|Active|2||Unrated|Hyped|0|0|separate pet from Neon Cat; both tracked copies mutated; no market value yet
+Disco Potato|Secret X|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Naughty Krampus|Secret X|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Nice Krampus|Secret X|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Secret Krampus|Secret X|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Holo Koi|Secret III|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Peppermint Wyrm|Secret III|Elf Egg|1 in 10,000,000|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Silent Night|Secret III|Sleigh Egg|1 in 50,000,000|Event|24||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Evergreen Colossus|Secret II|Elf Egg|1 in 5,000,000|Event|192||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Gingerbread Soul Hunter|Secret II|Gingerbread Egg (399 Robux)|1 in 100|Active|51||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Jolly Jack|Secret II|Sleigh Egg|1 in 5,000,000|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Frost Sentinel|Secret II|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Naughty List|Secret II|Christmas event|unknown|Event|3||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Peppermint Dragon|Secret II|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Yule Stag|Secret II|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Void Absolute Zero|Secret II|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Wreath Warden|Secret I|Bauble Egg|1 in 1,000,000|Event||55|Unrated|Hyped|0|0|your price
+Cocoa Cup|Secret I|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Festive Cerberus|Godly|Bauble Egg|1 in 25,000|Event||40|Unrated|Hyped|0|0|random placeholder, not a market price
+Gingerbread Monarch|Godly|Gingerbread Egg (399 Robux)|1 in 25|Active||35|Unrated|Hyped|0|0|random placeholder, not a market price
+Snow Angel|Godly|Elf Egg|1 in 25,000|Event||20|Unrated|Hyped|0|0|random placeholder, not a market price
+Peppermint Kitsune|Godly|Sleigh Egg|1 in 25,000|Event||20|Unrated|Hyped|0|0|random placeholder, not a market price
+Northstar Express|Godly|Christmas event|unknown|Event||30|Unrated|Hyped|0|0|random placeholder, not a market price
+Yule Warden|Godly|Christmas event|unknown|Event||25|Unrated|Hyped|0|0|random placeholder, not a market price
+30M Phantom Serpent|Godly|30M Visits Egg|1 in 20,000|Limited|477230|35|Unrated|Stable|0|0|random placeholder, not a market price
+Stardust Shard|Godly|Heaven Egg|1 in 25,000|Active|708384|30|Unrated|Stable|0|0|random placeholder, not a market price
+Forge Flare|Godly|Steampunk Egg|1 in 25,000|Event|375009|10|Unrated|Stable|0|0|random placeholder, not a market price
+Long Horn|Godly|Wild West Egg|1 in 25,000|Active|483897|20|Unrated|Stable|0|0|your price
+Monarch Butterfly|Godly|Permafrost Egg|1 in 25,000|Active|280621|20|Unrated|Stable|0|0|your price
+Sailor Buddy|Godly|Pirate Egg|1 in 25,000|Event|188754|10|Unrated|Stable|0|0|your price`;
 
 const VAR={Normal:1,Golden:4,Diamond:16,Rainbow:30,Shiny:1.5};
 const MUT={None:1,Shiny:1.5,Ghost:1.5,Haunted:1.5,Bloodmoon:1.75,Frost:2,Cursed:2,Aurora:3,Galaxy:3,Electric:4,Void:4};
@@ -275,6 +470,8 @@ function render(){
     if(d&&p.dem!==d)return false;
     if(ex&&(p.ex===null||p.ex>ex))return false;
     if(lo&&!thin(p))return false;
+    const pw=document.getElementById("fPow").value;
+    if(pw&&!(EVO[p.name]&&(pw==="any"||EVO[p.name][1]===+pw)))return false;
     if(b==="needs"&&!(v===null&&!p.disp))return false;
     if(b==="disputed"&&!p.disp)return false;
     if(b==="estimated"&&!(p.conf<=2&&v!==null&&!p.disp))return false;
@@ -283,8 +480,8 @@ function render(){
   });
   document.getElementById("count").textContent=rows.length+" of "+D.length+" entries";
   document.getElementById("rows").innerHTML=rows.map(p=>{const v=V(p);return `<tr>
-    <td><span class="nm">${p.name}</span> ${badge(p)}${thin(p)?' <span class="badge b-low">thin</span>':''}</td>
-    <td><span class="tier">${p.tier}</span></td>
+    <td><span class="nm">${p.name}</span> ${badge(p)}${evoTag(p)}${thin(p)?' <span class="badge b-low">thin</span>':''}</td>
+    <td><span class="tier t-${p.tier.toLowerCase().replace(/ /g,"-")}">${p.tier}</span></td>
     <td class="muted">${p.src}</td>
     <td class="muted">${p.disp?'<span style="color:var(--amber)">'+p.odds+' ⚠</span>':p.odds}</td>
     <td class="r">${v===null?'<span class="unp">UNPRICED</span>':fmt(v)}</td>
@@ -293,11 +490,12 @@ function render(){
     <td class="tr-${p.trend}">${p.trend}</td>
     <td class="muted">${p.conf} src</td></tr>`;}).join("");
 }
-["q","fTier","fStat","fDem","fBadge","fEx","lowOnly"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+["q","fTier","fStat","fDem","fBadge","fEx","lowOnly","fPow"].forEach(id=>document.getElementById(id).addEventListener("input",render));
 [["fTier",()=>D.map(p=>p.tier)],["fStat",()=>D.map(p=>p.status)],["fDem",()=>D.map(p=>p.dem)]].forEach(([id,fn])=>{
   const sel=document.getElementById(id);
   [...new Set(fn())].filter(Boolean).sort().forEach(v=>sel.append(new Option(v,v)));
 });
+[...new Set(Object.values(EVO).map(e=>e[1]))].sort((a,b)=>a-b).forEach(m=>document.getElementById("fPow").append(new Option(m+"x",String(m))));
 document.querySelectorAll(".tb").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tb").forEach(x=>x.classList.remove("on"));b.classList.add("on");
   document.querySelectorAll(".pane").forEach(p=>p.classList.add("hide"));
@@ -321,21 +519,80 @@ function addLine(side){
   Object.keys(MUT).forEach(k=>ms.append(new Option(k,k)));
   mid.append(vs,ms);
   const out=document.createElement("div");out.className="lineVal";
-  div.append(top,mid,out);box.append(div);
-  [sel,vs,ms].forEach(s=>s.onchange=calc);
+  const wk=document.createElement("div");wk.className="wk";
+  const num=(cls,label)=>{const n=document.createElement("input");n.type="number";n.min="1";n.step="1";n.className=cls;n.placeholder=label+" (optional)";n.setAttribute("aria-label",label);n.oninput=calc;wk.append(n);};
+  num("week","Week #");num("serial","Serial/Rank #");
+  const es=document.createElement("select");es.className="evo";es.setAttribute("aria-label","Evolved form");
+  div.append(top,mid,es,wk,out);box.append(div);
+  [sel,vs,ms,es].forEach(s=>s.onchange=calc);
   calc();
 }
-function readLine(l){
-  const p=priced()[+l.querySelector(".pet").value];
-  const v=l.querySelector(".var").value,m=l.querySelector(".mut").value;
-  const base=V(p);
+// Weeks 1-3 are fixed; later weeks step down evenly to 0% at CURRENT_WEEK.
+function weekBonus(w){
+  if(w===null)return 0;
+  if(w===1)return .5;
+  if(w===2)return .3;
+  if(w===3)return .25;
+  if(w>=CURRENT_WEEK)return 0;
+  return Math.round(25*(CURRENT_WEEK-w)/(CURRENT_WEEK-3))/100;
+}
+const posInt=s=>{const n=Number(s);return Number.isInteger(n)&&n>0?n:null;};
+// Lists the evolved forms of the picked pet, if it has any.
+function evoOptions(l){
+  const es=l.querySelector(".evo"),p=D[+l.querySelector(".pet").value];
+  if(es.dataset.for===String(p.i))return;
+  es.dataset.for=String(p.i);es.replaceChildren(new Option("Not evolved",""));
+  D.filter(f=>EVO[f.name]&&EVO[f.name][0]===p.name).forEach(f=>es.append(new Option(`Evolved: ${f.name} (${EVO[f.name][1]}x)`,String(f.i))));
+  es.hidden=es.options.length<2;
+}
+function price(p,v,m,weekIn,serialIn,estimate){
+  const base=V(p)??estimate??null;
   const vm=v==="Shiny"?VAR.Normal*VAR.Shiny:VAR[v];
-  return{p,v,m,total:base===null?null:ceil(base*vm*MUT[m])};
+  const lb=WEEK_PETS.includes(p.name);
+  const week=posInt(weekIn),serial=posInt(serialIn);
+  const wb=lb?weekBonus(week):0,sb=lb&&serial===1?SERIAL1_BONUS:0;
+  const quote=(QUOTES[p.name]||{})[v+"|"+m];
+  return{p,v,m,lb,week,serial,wb,sb,quote,total:quote!==undefined?quote:base===null?null:ceil(base*(1+wb)*vm*MUT[m]+sb)};
+}
+function readLine(l){
+  evoOptions(l);
+  let p=D[+l.querySelector(".pet").value],estimate=null;
+  const form=l.querySelector(".evo").value;
+  if(form!==""){
+    const from=p;p=D[+form];
+    if(V(p)===null)estimate=ceil(V(from)*EVO[p.name][1]);
+  }
+  const lb=WEEK_PETS.includes(p.name);
+  const r=price(p,l.querySelector(".var").value,l.querySelector(".mut").value,
+    lb?l.querySelector(".week").value:"",lb?l.querySelector(".serial").value:"",estimate);
+  r.estimated=estimate!==null&&r.quote===undefined;
+  return r;
+}
+function lbCalc(){
+  const el=id=>document.getElementById(id);
+  const r=price(D[+el("lbPet").value],el("lbVar").value,el("lbMut").value,el("lbWeek").value,el("lbSerial").value);
+  el("lbOut").textContent=r.serial===null?"Enter the serial number to see a price.":
+    `${r.p.name} #${r.serial} · ${r.v} · ${r.m}${r.week===null?"":` · Week ${r.week}${r.lb?` (+${+(r.wb*100).toFixed(0)}%)`:""}`}${r.sb?` · #1 +${r.sb}`:""} → ${fmt(r.total)} tokens · ${r.p.ex===null?"exist unknown":fmt(r.p.ex)+" exist"}`;
+}
+function lbInit(){
+  const el=id=>document.getElementById(id);
+  D.filter(p=>p.tier==="Leaderboard").forEach(p=>el("lbPet").append(new Option(p.name,String(p.i))));
+  ["Normal","Golden","Diamond","Rainbow"].forEach(k=>el("lbVar").append(new Option(k==="Normal"?"Base":k,k)));
+  Object.keys(MUT).forEach(k=>el("lbMut").append(new Option(k==="None"?"No mutation":k,k)));
+  ["lbPet","lbVar","lbMut","lbSerial","lbWeek"].forEach(id=>el(id).addEventListener("input",lbCalc));
+  lbTable();lbCalc();
+}
+function lbTable(){
+  document.getElementById("lbRows").innerHTML=D.filter(p=>p.tier==="Leaderboard").map(p=>
+    `<tr><td class="nm">${p.name}</td><td class="r">${fmt(V(p))}</td><td class="r">${p.ex===null?"unknown":fmt(p.ex)}</td><td>${p.dem}</td></tr>`).join("");
 }
 function calc(){
   document.querySelectorAll(".line").forEach(l=>{
     const r=readLine(l);
-    l.querySelector(".lineVal").textContent=`${r.p.name} · ${r.v} · ${r.m} → ${fmt(r.total)} tokens`;
+    l.querySelector(".wk").hidden=!r.lb;
+    const wk=r.week===null?"":` · Week ${r.week} (+${+(r.wb*100).toFixed(1)}%)`;
+    const sn=r.serial===null?"":` · Serial/Rank #${r.serial}${r.sb?` (+${r.sb})`:""}`;
+    l.querySelector(".lineVal").textContent=`${r.p.name} · ${r.v} · ${r.m}${wk}${sn} → ${fmt(r.total)} tokens${r.quote===undefined?"":` (your price, ${+(r.quote/V(r.p)).toFixed(1)}× base)`}${EVO[r.p.name]?` · evolved ${EVO[r.p.name][1]}x`:""}${r.estimated?" (estimate from power)":""} · ${r.p.ex===null?"exist unknown":fmt(r.p.ex)+" exist"}`;
   });
   let a=0,b=0;const thinList=[];
   document.querySelectorAll("#sideA .line").forEach(l=>{const r=readLine(l);a+=r.total??0;if(thin(r.p))thinList.push(r.p);});
@@ -402,7 +659,7 @@ function run(){
     }
   }
   S.log=S.log.slice(0,60);S.stamp=hh;S.run++;save();
-  stats();render();gems();log();calc();
+  stats();render();gems();log();calc();lbTable();lbCalc();
   document.getElementById("runMsg").textContent=`Run ${S.run}: ${moved} moved, ${skip} skipped below floor.`;
 }
 function log(){
@@ -426,7 +683,62 @@ const CONF=[["Pumpkin egg secret","1 in 500,000 vs 1 in 500 — 1000× gap"],
 document.getElementById("confRows").innerHTML=CONF.map(([p,n])=>
   `<tr><td class="nm">${p}</td><td style="color:var(--amber)">${n}</td><td class="muted">Badge shown, both values printed</td></tr>`).join("");
 
-stats();render();gems();log();addLine("A");addLine("B");
+stats();render();gems();log();addLine("A");addLine("B");lbInit();
+const prof=document.getElementById("profile");
+const showProfile=on=>{prof.hidden=!on;document.body.style.overflow=on?"hidden":"";document.getElementById(on?"profClose":"whoBtn").focus();};
+document.getElementById("whoBtn").onclick=()=>showProfile(true);
+prof.onclick=e=>{if(e.target===prof||e.target.id==="profClose")showProfile(false);};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!prof.hidden)showProfile(false);});
+// Settings tab. Tiers marked "o" use outlined lettering; the others are filled pills.
+const UIKEY="tsr_ui";
+const TIERS=[["Secret I","o","#ffffff","#d40f2c"],["Secret II","o","#a3a7b3","#000000"],["Secret III","o","#7e2fe0","#000000"],["Secret X","o","#ffffff","#f57c00"],["Godly","p","#232a63","#ffc21a"],["Leaderboard","p","#ffffff","#0d7d74"],["Release","p","#ffffff","#1466e0"]];
+const SWATCH=["#d40f2c","#f57c00","#ffc21a","#16a34a","#0d9488","#1466e0","#7e2fe0","#db2777","#6b7280","#000000"];
+const LOOK=[["mode","Mode",[["light","Light"],["dark","Dark"]]],["bg","Background",[["sky","Sky and grass"],["sunset","Sunset"],["night","Night"],["candy","Candy"]]],["rows","Rows",[["normal","Roomy rows"],["compact","Compact rows"]]],["size","Text",[["normal","Normal text"],["big","Big text"]]],["anim","Animations",[["on","Animations on"],["still","Animations off"]]]];
+let UI={};
+try{UI=JSON.parse(localStorage.getItem(UIKEY))||{};}catch(e){}
+const tierCss=document.head.appendChild(document.createElement("style"));
+const slug=n=>n.toLowerCase().replace(/ /g,"-");
+const colorsOf=([n,,t,m])=>Object.assign({t,m},(UI.tiers||{})[n]);
+function applyUI(){
+  const c=document.body.classList;
+  c.toggle("dark",UI.mode==="dark");
+  ["sunset","night","candy"].forEach(k=>c.toggle("bg-"+k,UI.bg===k));
+  c.toggle("compact",UI.rows==="compact");c.toggle("big",UI.size==="big");c.toggle("still",UI.anim==="still");
+  tierCss.textContent=TIERS.map(row=>{const{t,m}=colorsOf(row),s=".tier.t-"+slug(row[0]);
+    return row[1]==="o"?`${s}${s}{color:${t};-webkit-text-stroke-color:${m}}`:`${s}${s}{color:${t};background:${m}}`;}).join("");
+  try{localStorage.setItem(UIKEY,JSON.stringify(UI));}catch(e){}
+}
+function setTier(name,key,val){
+  UI.tiers=UI.tiers||{};
+  const row=TIERS.find(r=>r[0]===name);
+  UI.tiers[name]=Object.assign(colorsOf(row),{[key]:val});
+  applyUI();buildSettings();
+}
+function buildSettings(){
+  const look=document.getElementById("setLook");look.replaceChildren();
+  LOOK.forEach(([key,label,opts])=>{
+    const s=document.createElement("select");s.setAttribute("aria-label",label);
+    opts.forEach(([v,t])=>s.append(new Option(t,v)));
+    s.value=UI[key]||opts[0][0];s.onchange=()=>{UI[key]=s.value;applyUI();};look.append(s);
+  });
+  const box=document.getElementById("setTiers");box.replaceChildren();
+  TIERS.forEach(row=>{
+    const name=row[0],col=colorsOf(row),d=document.createElement("div");d.className="setRow";
+    d.innerHTML=`<span class="demo"><span class="tier t-${slug(name)}">${name}</span></span>`;
+    [["t","Text"],["m",row[1]==="o"?"Outline":"Fill"]].forEach(([key,label])=>{
+      const l=document.createElement("label"),i=document.createElement("input");
+      i.type="color";i.value=col[key];i.setAttribute("aria-label",name+" "+label);
+      i.onchange=()=>setTier(name,key,i.value);l.append(label,i);d.append(l);
+    });
+    SWATCH.forEach(hex=>{
+      const b=document.createElement("button");b.type="button";b.className="sw";b.style.background=hex;
+      b.setAttribute("aria-label",name+" "+hex);b.onclick=()=>setTier(name,"m",hex);d.append(b);
+    });
+    box.append(d);
+  });
+}
+document.getElementById("setReset").onclick=()=>{UI={};applyUI();buildSettings();};
+applyUI();buildSettings();
 </script>
 </body>
 </html>
